@@ -1,0 +1,40 @@
+# ForeverChat changelog
+
+## 0.5.0 (2026-11-25)
+- ForeverChat now speaks German, French, Spanish, Portuguese (Brazil) and Russian: tab names, the settings page, gold lines and messages follow your game language. Sorting already worked in every language.
+- Tabs created before this keep their current name. To get the translated names, turn a tab off and on again in the settings.
+
+## 0.4.0 (2026-11-16)
+- Party, Raid and Instance are now one **Group** tab. You're only ever in one group at a time, and WoW Forever only has room for 9 chat tabs, so this frees slots (ForeverChat now uses 6).
+- Updating closes your old Party, Raid and Instance tabs automatically, which makes room for the Professions tab.
+- Clicking Group talks in instance chat, raid or party, whichever you're in (Say if you're in none).
+- Fixed: turning a tab off now frees its slot right away for tabs that didn't fit, instead of needing /fchat apply.
+- The "no free slot" message now names the tabs that couldn't be created.
+
+## 0.3.0 (2026-11-16)
+- Clicking a tab now sets where you talk, like typing /p or /g: Party → party, Guild → guild, Raid → raid, Instance → instance chat, Friends → whispers the last friend you talked to. General, Loot, Professions and System use Say.
+- If you're not in that kind of group (or haven't talked to a friend yet), it uses Say.
+- Only General and ForeverChat's tabs do this, and never during combat. Typing /p, /g etc. still works as normal.
+- New setting "Clicking a tab sets where you talk" (on by default).
+
+## 0.2.0 (2026-11-16)
+- New **Professions** tab (after Loot): crafting ("You create…" and other players' "X creates…"), skill-ups (moved from System), and what you get from fishing, mining and herbalism.
+- Loot is now just drops from mobs and chests, looted gold, currency, vendor/AH gold lines and auction house messages. Nobody else's crafting shows there.
+- "Show other players' crafting" is now on by default and puts those lines in Professions. Off hides them.
+- Professions tab off: your crafts and gathering go back to Loot, skill-ups to System, other players' crafting to General.
+- Gathering is detected from the loot window: fishing loot, or loot from a world object (herb, ore node). Chests are world objects too, so chest loot counts as gathering.
+
+## 0.1.1 (2026-11-16)
+- Loot tab no longer shows other players' crafting ("Bob creates Bolt of Linen Cloth."). Only your own crafts go to Loot.
+- Other players' crafting lines are hidden by default. New setting "Show other players' crafting" puts them back in General.
+
+## 0.1.0 (2026-11-16)
+First version.
+- Seven sorted tabs after General: Party, Guild, Friends, Loot, Raid, Instance, System. Each can be turned on or off under Options > AddOns > ForeverChat (or `/fchat`).
+- Uses Blizzard's own chat tabs, so fonts, colors, search, copy and other chat or UI addons keep working. General's settings are never changed; lines claimed by an active tab are just hidden there.
+- Turning a tab off closes it and its messages show in General again. `/fchat off` turns everything off.
+- Friends: whispers from friends-list and Battle.net friends. Friends' say/yell is copied here and also stays in General. Whispers from strangers stay in General.
+- Loot: item drops, crafting, looted gold, currency, and auction house sold/won/outbid/expired/created messages (matched with the game's own text, so it works in any language).
+- Gold lines: the Loot tab gets a short "Vendor: +1g 20s" style line when gold changes at a vendor, auction house, mailbox, trainer or flight master.
+- System: achievements, skill-ups, XP, reputation, errors, AFK/DND, friends coming online, channel notices, other server messages, and text that addons print().
+- Commands: `/fchat` (settings), `/fchat apply`, `/fchat reset`, `/fchat on|off`, `/fchat check`.

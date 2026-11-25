@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: ForeverChat
+## Notes: Sorts chat into Group, Guild, Friends, Loot, Professions and System tabs. Uses Blizzard's own chat tabs.
+## Notes-deDE: Sortiert den Chat in die Tabs Gruppe, Gilde, Freunde, Beute, Berufe und System. Nutzt die Chat-Tabs des Spiels.
+## Notes-frFR: Trie la discussion en onglets Groupe, Guilde, Amis, Butin, Métiers et Système. Utilise les onglets du jeu.
+## Notes-esES: Ordena el chat en las pestañas Grupo, Hermandad, Amigos, Botín, Profesiones y Sistema. Usa las pestañas del juego.
+## Notes-esMX: Ordena el chat en las pestañas Grupo, Hermandad, Amigos, Botín, Profesiones y Sistema. Usa las pestañas del juego.
+## Notes-ptBR: Organiza o chat nas abas Grupo, Guilda, Amigos, Saque, Profissões e Sistema. Usa as abas do próprio jogo.
+## Notes-ruRU: Раскладывает чат по вкладкам Группа, Гильдия, Друзья, Добыча, Профессии и Система. Использует вкладки самой игры.
+## Author: zlee
+## Version: 0.5.0
+## SavedVariables: ForeverChatDB
+## X-Curse-Project-ID: 1811600
+## X-Website: https://spawnframe.dev/foreverchat/
+## IconTexture: Interface\Icons\INV_Letter_15
+
+Locales.lua
+Core.lua
+Sorting.lua
+Extras.lua
+TabChat.lua
+Settings.lua

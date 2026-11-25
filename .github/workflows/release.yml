@@ -1,0 +1,61 @@
+# Publish ForeverChat to CurseForge, Wago (when WAGO_API_TOKEN and X-Wago-ID are set) and a
+# GitHub release. Start it either by pushing a tag like v0.4.0, or from the Actions tab / gh with a
+# version ("Run workflow", version 0.4.0): then the workflow makes the tag itself.
+# Run with no version, it only runs the tests.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.4.0 (empty = tests only)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "lupa>=2.0"
+      - name: Version in the TOC matches the release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
+        env:
+          WANT: ${{ inputs.version != '' && format('v{0}', inputs.version) || github.ref_name }}
+        run: |
+          toc=$(grep -oP '^## Version: \K\S+' ForeverChat.toc)
+          [ "v$toc" = "$WANT" ] || { echo "TOC says $toc, release is $WANT"; exit 1; }
+          grep -q "^## ${toc}" dev/release-notes.md || { echo "dev/release-notes.md is not for $toc"; exit 1; }
+      - name: Run the tests
+        run: |
+          python dev/tests/mock_test.py "$PWD"
+          python dev/tests/migrate_test.py "$PWD"
+          python dev/tests/locale_test.py "$PWD"
+
+  release:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
+    runs-on: ubuntu-latest
+    env:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Make the version tag
+        if: inputs.version != ''
+        run: |
+          git config user.name SpawnFrame; git config user.email spawnframe@gmail.com
+          git tag -a "v${{ inputs.version }}" -m "ForeverChat ${{ inputs.version }}"
+          git push origin "v${{ inputs.version }}"
+      - uses: BigWigsMods/packager@v2
+        with:
+          args: -n "{package-name} {project-version}"

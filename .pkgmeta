@@ -1,0 +1,11 @@
+package-as: ForeverChat
+
+enable-nolib-creation: no
+
+manual-changelog:
+  filename: dev/release-notes.md
+  markup-type: markdown
+
+ignore:
+  - dev
+  - README.md
