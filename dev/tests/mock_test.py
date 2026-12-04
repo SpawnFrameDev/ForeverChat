@@ -94,7 +94,7 @@ C_Container = {
 merchantShown = false
 MerchantFrame = { IsShown = function() return merchantShown end, HookScript = function() end }
 function GetMerchantItemLink(i) return "|cffffffff|Hitem:3371|h[Empty Vial]|h|r" end
-function GetMerchantItemInfo(i) return "Empty Vial", 0, 4, 1 end
+C_MerchantFrame = { GetItemInfo = function(i) return { name = "Empty Vial", price = 0, stackCount = 4 } end }  -- the newer client: no GetMerchantItemInfo
 function BuyMerchantItem() end
 SlashCmdList = {}
 TRADESKILL_LOG_FIRSTPERSON = "You create %s."

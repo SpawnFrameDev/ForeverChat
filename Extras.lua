@@ -81,44 +81,66 @@ local function bagItem(bag, slot)
     end
 end
 local cursor -- the bag item last picked up (dragging it onto a vendor sells it)
+-- every note is wrapped: a missing game function must never break the click it's watching
+local function Hook(a, b, c)
+    local fn = c or b
+    local safe = function(...) pcall(fn, ...) end
+    if c then hooksecurefunc(a, b, safe) else hooksecurefunc(a, safe) end
+end
 local function hookItems()
     local function sell(bag, slot)
+        if not pcall(bagItem, bag, slot) then return end
         if place == "Vendor" and MerchantFrame and MerchantFrame:IsShown() then
             local link, count = bagItem(bag, slot)
             note("+", link, count)
         end
     end
-    if C_Container and C_Container.UseContainerItem then hooksecurefunc(C_Container, "UseContainerItem", sell)
-    elseif UseContainerItem then hooksecurefunc("UseContainerItem", sell) end
+    if C_Container and C_Container.UseContainerItem then Hook(C_Container, "UseContainerItem", sell)
+    elseif UseContainerItem then Hook("UseContainerItem", sell) end
     local function pick(bag, slot) local link, count = bagItem(bag, slot); cursor = link and { link = link, count = count } or nil end
-    if C_Container and C_Container.PickupContainerItem then hooksecurefunc(C_Container, "PickupContainerItem", pick)
-    elseif PickupContainerItem then hooksecurefunc("PickupContainerItem", pick) end
+    if C_Container and C_Container.PickupContainerItem then Hook(C_Container, "PickupContainerItem", pick)
+    elseif PickupContainerItem then Hook("PickupContainerItem", pick) end
     if MerchantFrame then
         MerchantFrame:HookScript("OnReceiveDrag", function() if cursor then note("+", cursor.link, cursor.count) end end)
     end
     if BuyMerchantItem then
-        hooksecurefunc("BuyMerchantItem", function(index, qty)
-            local link = GetMerchantItemLink and GetMerchantItemLink(index)
-            -- a plain click buys one lot (the vendor's stack size); a split buys qty items
-            local stack = select(4, GetMerchantItemInfo(index)) or 1
-            note("-", link, qty or math.max(1, stack))
+        Hook("BuyMerchantItem", function(index, qty)
+            pcall(function()
+                local link = GetMerchantItemLink and GetMerchantItemLink(index)
+                -- a plain click buys one lot (the vendor's stack size); a split buys qty items.
+                -- Newer clients have C_MerchantFrame.GetItemInfo instead of GetMerchantItemInfo (0.6.1).
+                local stack = 1
+                if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
+                    local info = C_MerchantFrame.GetItemInfo(index)
+                    stack = info and (info.stackCount or info.quantity) or 1
+                elseif GetMerchantItemInfo then
+                    stack = select(4, GetMerchantItemInfo(index)) or 1
+                end
+                note("-", link, qty or math.max(1, stack))
+            end)
         end)
     end
     if BuybackItem then
-        hooksecurefunc("BuybackItem", function(index)
-            local link = GetBuybackItemLink and GetBuybackItemLink(index)
-            note("-", link, select(4, GetBuybackItemInfo(index)) or 1)
+        Hook("BuybackItem", function(index)
+            pcall(function()
+                local link = GetBuybackItemLink and GetBuybackItemLink(index)
+                note("-", link, GetBuybackItemInfo and select(4, GetBuybackItemInfo(index)) or 1)
+            end)
         end)
     end
     local AH = C_AuctionHouse
     if AH then
-        local function itemLink(id) return id and (select(2, GetItemInfo(id)) or ("item:" .. id)) end
+        local function itemLink(id)
+            if not id then return nil end
+            local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+            return (get and select(2, get(id))) or ("item:" .. id)
+        end
         if AH.ConfirmCommoditiesPurchase then
-            hooksecurefunc(AH, "ConfirmCommoditiesPurchase", function(itemID, qty) note("-", itemLink(itemID), qty) end)
+            Hook(AH, "ConfirmCommoditiesPurchase", function(itemID, qty) note("-", itemLink(itemID), qty) end)
         end
         -- a buyout or bid on a single item: the item comes from the auction being bought
         if AH.PlaceBid then
-            hooksecurefunc(AH, "PlaceBid", function(auctionID)
+            Hook(AH, "PlaceBid", function(auctionID)
                 local link
                 if AH.GetAuctionInfoByID then local info = AH.GetAuctionInfoByID(auctionID); link = info and info.itemLink end
                 note("-", link, 1)
@@ -129,8 +151,8 @@ local function hookItems()
             if not ok then link = nil end
             note("-", link, qty, ns.L["deposit"])
         end
-        if AH.PostItem then hooksecurefunc(AH, "PostItem", function(item, _, qty) deposit(item, qty) end) end
-        if AH.PostCommodity then hooksecurefunc(AH, "PostCommodity", function(item, _, qty) deposit(item, qty) end) end
+        if AH.PostItem then Hook(AH, "PostItem", function(item, _, qty) deposit(item, qty) end) end
+        if AH.PostCommodity then Hook(AH, "PostCommodity", function(item, _, qty) deposit(item, qty) end) end
     end
 end
 
