@@ -76,6 +76,26 @@ friends = { ["Player-1-FRIEND"] = true }
 C_FriendList = { IsFriend = function(g) return friends[g] or false end }
 money = 1000
 function GetMoney() return money end
+-- gold lines with items (0.6.0)
+clock = 100
+function GetTime() return clock end
+function hooksecurefunc(t, name, fn)
+  if type(t) == "string" then t, name, fn = _G, t, name end
+  local orig = t[name]
+  t[name] = function(...) local r = { orig(...) }; fn(...); return unpack(r) end
+end
+unpack = unpack or table.unpack
+bags = { [0] = { [1] = { hyperlink = "|cffffffff|Hitem:2589|h[Linen Cloth]|h|r", stackCount = 4 } } }
+C_Container = {
+  GetContainerItemInfo = function(b, s) return bags[b] and bags[b][s] end,
+  UseContainerItem = function() end,
+  PickupContainerItem = function() end,
+}
+merchantShown = false
+MerchantFrame = { IsShown = function() return merchantShown end, HookScript = function() end }
+function GetMerchantItemLink(i) return "|cffffffff|Hitem:3371|h[Empty Vial]|h|r" end
+function GetMerchantItemInfo(i) return "Empty Vial", 0, 4, 1 end
+function BuyMerchantItem() end
 SlashCmdList = {}
 TRADESKILL_LOG_FIRSTPERSON = "You create %s."
 LOOT_ITEM_SELF = "You receive loot: %s."
@@ -138,6 +158,31 @@ def run(title, cases):
         got = send(ev, msg, guid); ok = got == want; fails += not ok
         print(("PASS" if ok else "FAIL"), ev, repr(msg)[:40], "->", repr(got), "" if ok else f"(want {want!r})")
 
+# gold lines name the item (vendor sale, vendor purchase); mail stays plain
+lua.execute("ForeverChatDB.enabled = true"); ns.Apply()
+w = ns._goldWatcher
+lootlog = lambda: lua.eval("(function() for i = 1, 10 do if windows[i].name == 'Loot' then return _G['ChatFrame'..i].log end end end)()")
+lua.execute("merchantShown = true")
+w.onEvent(w, "MERCHANT_SHOW")
+lua.execute("C_Container.UseContainerItem(0, 1); money = money + 96")
+w.onEvent(w, "PLAYER_MONEY")
+lua.execute("BuyMerchantItem(5, 2); money = money - 40")
+w.onEvent(w, "PLAYER_MONEY")
+lua.execute("money = money + 7")                  # gold with no click behind it: plain line
+w.onEvent(w, "PLAYER_MONEY")
+w.onEvent(w, "MERCHANT_CLOSED")
+w.onEvent(w, "MAIL_SHOW")
+ns.GoldNote("+", "[Something]", 3)                 # even with a note waiting, mail stays plain
+lua.execute("money = money + 210")
+w.onEvent(w, "PLAYER_MONEY")
+log = lootlog()
+lines = [log[i] for i in range(1, len(log) + 1)][-4:]
+for want, line in zip(["Linen Cloth", "Empty Vial", None, None], lines):
+    ok = (want in line) if want else ("[" not in line)
+    if want == "Empty Vial": ok = ok and "x2" in line
+    if want == "Linen Cloth": ok = ok and "x4" in line and "+" in line
+    fails += not ok
+    print("PASS" if ok else "FAIL", "gold line:", line)
 print("open windows:", [g.windows[i].name for i in range(1, 11) if g.windows[i].shown])
 run("all tabs on", [
     ("CHAT_MSG_SAY", "hello", "Player-1-STRANGER", "General"),

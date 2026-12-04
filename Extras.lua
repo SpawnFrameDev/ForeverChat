@@ -2,6 +2,9 @@
 -- 1) Gold lines: the game prints nothing when you sell to a vendor, buy from
 --    one, pay an AH deposit or take gold from mail. These add one short line
 --    to the Loot tab, e.g. "Vendor: +1g 20s". Nothing is printed anywhere else.
+--    Since 0.6.0 a vendor sale or purchase, an auction house purchase and an
+--    auction deposit also name the item: "Vendor: +96c  [Linen Cloth] x4". Mail
+--    stays as it is (a letter can be money alone, or many items).
 -- 2) Addon prints: text addons send with print() goes to the System tab.
 
 local _, ns = ...
@@ -21,6 +24,33 @@ local function moneyText(copper)
     return (g > 0 and g .. "g " or "") .. ((g > 0 or s > 0) and s .. "s " or "") .. c .. "c"
 end
 
+-- What the next gold change is for: a click remembers its item here, and the
+-- next change of gold in the same direction takes it (oldest first).
+local pending = {}
+local NOTE_LIFE = 5 -- seconds a click waits for its gold
+
+local function note(sign, link, count, extra)
+    if not link then return end
+    local now = GetTime()
+    for i = #pending, 1, -1 do if now - pending[i].t > NOTE_LIFE then table.remove(pending, i) end end
+    pending[#pending + 1] = { t = now, sign = sign, link = link, count = count or 1, extra = extra }
+end
+local function takeNote(sign)
+    local now = GetTime()
+    for i, n in ipairs(pending) do
+        if now - n.t <= NOTE_LIFE and n.sign == sign then
+            table.remove(pending, i)
+            return n
+        end
+    end
+end
+local function noteText(n)
+    if not n then return "" end
+    local s = "  " .. n.link .. ((n.count or 1) > 1 and ("|cffbbbbbb x" .. n.count .. "|r") or "")
+    if n.extra then s = s .. " |cffbbbbbb(" .. n.extra .. ")|r" end
+    return s
+end
+
 local function onMoney()
     local now = GetMoney()
     local delta = lastMoney and (now - lastMoney) or 0
@@ -30,8 +60,78 @@ local function onMoney()
     if not frame then return end
     local sign, color = "+", "|cff44ff44"
     if delta < 0 then sign, color = "-", "|cffff6666" end
-    frame:AddMessage(string.format("%s: %s%s|r %s", ns.L[place], color, sign, moneyText(math.abs(delta))),
+    -- mail is left as it is: a letter can be money alone, or many items
+    local n = place ~= "Mail" and takeNote(sign) or nil
+    frame:AddMessage(string.format("%s: %s%s|r %s%s", ns.L[place], color, sign, moneyText(math.abs(delta)), noteText(n)),
         1, 0.82, 0)
+end
+ns.GoldNote, ns.GoldPending = note, pending -- for the tests
+
+---------------------------------------------------------------------------
+-- Which item a click was for. Post-hooks only: the game's own functions run
+-- untouched first, then these read what was clicked.
+---------------------------------------------------------------------------
+local function bagItem(bag, slot)
+    if C_Container and C_Container.GetContainerItemInfo then
+        local info = C_Container.GetContainerItemInfo(bag, slot)
+        if info then return info.hyperlink, info.stackCount end
+    elseif GetContainerItemInfo then
+        local _, count, _, _, _, _, link = GetContainerItemInfo(bag, slot)
+        return link, count
+    end
+end
+local cursor -- the bag item last picked up (dragging it onto a vendor sells it)
+local function hookItems()
+    local function sell(bag, slot)
+        if place == "Vendor" and MerchantFrame and MerchantFrame:IsShown() then
+            local link, count = bagItem(bag, slot)
+            note("+", link, count)
+        end
+    end
+    if C_Container and C_Container.UseContainerItem then hooksecurefunc(C_Container, "UseContainerItem", sell)
+    elseif UseContainerItem then hooksecurefunc("UseContainerItem", sell) end
+    local function pick(bag, slot) local link, count = bagItem(bag, slot); cursor = link and { link = link, count = count } or nil end
+    if C_Container and C_Container.PickupContainerItem then hooksecurefunc(C_Container, "PickupContainerItem", pick)
+    elseif PickupContainerItem then hooksecurefunc("PickupContainerItem", pick) end
+    if MerchantFrame then
+        MerchantFrame:HookScript("OnReceiveDrag", function() if cursor then note("+", cursor.link, cursor.count) end end)
+    end
+    if BuyMerchantItem then
+        hooksecurefunc("BuyMerchantItem", function(index, qty)
+            local link = GetMerchantItemLink and GetMerchantItemLink(index)
+            -- a plain click buys one lot (the vendor's stack size); a split buys qty items
+            local stack = select(4, GetMerchantItemInfo(index)) or 1
+            note("-", link, qty or math.max(1, stack))
+        end)
+    end
+    if BuybackItem then
+        hooksecurefunc("BuybackItem", function(index)
+            local link = GetBuybackItemLink and GetBuybackItemLink(index)
+            note("-", link, select(4, GetBuybackItemInfo(index)) or 1)
+        end)
+    end
+    local AH = C_AuctionHouse
+    if AH then
+        local function itemLink(id) return id and (select(2, GetItemInfo(id)) or ("item:" .. id)) end
+        if AH.ConfirmCommoditiesPurchase then
+            hooksecurefunc(AH, "ConfirmCommoditiesPurchase", function(itemID, qty) note("-", itemLink(itemID), qty) end)
+        end
+        -- a buyout or bid on a single item: the item comes from the auction being bought
+        if AH.PlaceBid then
+            hooksecurefunc(AH, "PlaceBid", function(auctionID)
+                local link
+                if AH.GetAuctionInfoByID then local info = AH.GetAuctionInfoByID(auctionID); link = info and info.itemLink end
+                note("-", link, 1)
+            end)
+        end
+        local function deposit(item, qty)
+            local ok, link = pcall(function() return item and C_Item and C_Item.GetItemLink and C_Item.GetItemLink(item) end)
+            if not ok then link = nil end
+            note("-", link, qty, ns.L["deposit"])
+        end
+        if AH.PostItem then hooksecurefunc(AH, "PostItem", function(item, _, qty) deposit(item, qty) end) end
+        if AH.PostCommodity then hooksecurefunc(AH, "PostCommodity", function(item, _, qty) deposit(item, qty) end) end
+    end
 end
 
 -- Interaction types -> label (newer clients open vendors etc. through this).
@@ -56,6 +156,7 @@ local CLOSE = {
 }
 
 local watcher = CreateFrame("Frame")
+ns._goldWatcher = watcher -- for the tests
 local function tryRegister(event) pcall(watcher.RegisterEvent, watcher, event) end
 
 local openCount = 0
@@ -120,6 +221,7 @@ end
 
 function ns.InitExtras()
     mapInteraction()
+    pcall(hookItems)
     for _, e in ipairs({ "PLAYER_MONEY", "PLAYER_ENTERING_WORLD",
         "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }) do
         tryRegister(e)
