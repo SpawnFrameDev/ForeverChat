@@ -11,6 +11,7 @@
 ## Version: 0.7.0
 ## SavedVariables: ForeverChatDB
 ## X-Curse-Project-ID: 1811600
+## X-Wago-ID: BNBwol6x
 ## X-Website: https://spawnframe.dev/foreverchat/
 ## IconTexture: Interface\Icons\INV_Letter_15
 
