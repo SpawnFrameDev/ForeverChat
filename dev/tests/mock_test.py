@@ -127,7 +127,7 @@ end
 lua.execute(MOCK)
 
 ns = lua.eval("{}")
-for f in ["Locales.lua", "Core.lua", "Sorting.lua", "Extras.lua", "TabChat.lua", "Settings.lua"]:
+for f in ["Locales.lua", "Core.lua", "Sorting.lua", "Extras.lua", "FloatText.lua", "TabChat.lua", "Settings.lua"]:
     src = open(f"{ADDON}/{f}", encoding="utf-8").read()
     lua.execute("return function(...) " + src + "\nend")("ForeverChat", ns)  # type: ignore
 
@@ -148,7 +148,7 @@ lua.execute("""
 ForeverChatDB = { enabled = true, goldLines = true, addonPrints = true, frames = {}, otherCrafts = true,
   tabs = { group=true, guild=true, friends=true, loot=true, professions=true, system=true } }
 """)
-ns.InitSorting(); ns.InitExtras(); ns.InitTabChat(); ns.Apply()
+ns.InitSorting(); ns.InitExtras(); ns.InitFloat(); ns.InitTabChat(); ns.Apply()
 send = g.send
 fails = 0
 def run(title, cases):

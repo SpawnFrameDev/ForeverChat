@@ -107,7 +107,7 @@ end
 lua.execute(MOCK)
 
 ns = lua.eval("{}")
-for f in ["Locales.lua", "Core.lua", "Sorting.lua", "Extras.lua", "TabChat.lua", "Settings.lua"]:
+for f in ["Locales.lua", "Core.lua", "Sorting.lua", "Extras.lua", "FloatText.lua", "TabChat.lua", "Settings.lua"]:
     src = open(f"{ADDON}/{f}", encoding="utf-8").read()
     lua.execute("return function(...) " + src + "\nend")("ForeverChat", ns)  # type: ignore
 
@@ -142,7 +142,7 @@ end
 ForeverChatDB.tabs.group = true
 """)
 print("before:", [g.windows[i].name for i in range(1, 11) if g.windows[i].shown])
-ns.InitSorting(); ns.InitExtras(); ns.InitTabChat(); ns.Apply()
+ns.InitSorting(); ns.InitExtras(); ns.InitFloat(); ns.InitTabChat(); ns.Apply()
 after = [g.windows[i].name for i in range(1, 11) if g.windows[i].shown]
 print("after: ", after)
 want = ['General', 'Combat Log', 'Guild', 'Friends', 'Loot', 'Group', 'Professions', 'System']

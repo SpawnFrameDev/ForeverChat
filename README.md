@@ -12,10 +12,15 @@ Copy the `ForeverChat` folder to `World of Warcraft\_forever_\Interface\AddOns\`
 Tabs appear the first time you log in. Turn them on or off in **Options > AddOns > ForeverChat**
 or with `/fchat`. `/fchat check` shows what the addon found on your client.
 
+## Floating text
+Your loot and auction notices can float up on screen. Pick which ones in the settings, and type
+`/fchat move` to move them.
+
 ## Developing
 - Tests mock the game's chat: `pip install lupa`, then `python dev/tests/mock_test.py .` and
   `python dev/tests/migrate_test.py .` and
-  `python dev/tests/locale_test.py .` (every string in every language)
+  `python dev/tests/locale_test.py .` (every string in every language) and
+  `python dev/tests/float_test.py .` (floating text)
 - Releasing: set `## Version:` in ForeverChat.toc, put that version's notes in
   `dev/release-notes.md`, then run the Release workflow with the version (or push a tag `vX.Y.Z`).
   It checks the version, runs the tests and uploads to CurseForge with the BigWigs packager.

@@ -5,7 +5,7 @@
 
 local ADDON, ns = ...
 local L = ns.L
-ns.VERSION = "0.5.0"
+ns.VERSION = "0.7.0"
 
 -- Tab order as they appear after General. "key" is used in saved settings.
 ns.TABS = {
@@ -38,6 +38,12 @@ local DEFAULTS = {
              system = true },
     tabSetsChat = true,    -- clicking a tab sets where you talk (/p, /g, say...)
     goldLines = true,      -- "Vendor: +1g 20s" lines in the Loot tab
+    -- floating text on screen (0.7.0): your loot and auction notices
+    floatText = true, floatItems = true, floatMoney = true,
+    floatSold = true, floatWon = true, floatOutbid = true, floatExpired = true,
+    floatPosted = false, floatCancelled = false,
+    floatSize = 1,
+    listings = {},         -- your listing prices by item name, so "Sold" can show them
     addonPrints = true,    -- addon print() output goes to the System tab
     otherCrafts = true,    -- "Bob creates X." lines from other players go to Professions (off = hidden)
     frames = {},           -- tab key -> chat frame index we created
@@ -234,6 +240,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         copyDefaults(DEFAULTS, ForeverChatDB)
         if ns.InitSorting then ns.InitSorting() end
         if ns.InitExtras then ns.InitExtras() end
+        if ns.InitFloat then ns.InitFloat() end
         if ns.InitTabChat then ns.InitTabChat() end
         if ns.InitSettings then ns.InitSettings() end
     elseif event == "PLAYER_ENTERING_WORLD" then
@@ -259,6 +266,8 @@ SlashCmdList.FOREVERCHAT = function(input)
     elseif cmd == "on" or cmd == "off" then
         ForeverChatDB.enabled = (cmd == "on"); ns.Apply()
         ns.Print(cmd == "on" and L["On."] or L["Off. Your sorted tabs are closed and chat is back to normal."])
+    elseif cmd == "move" then
+        if ns.ToggleFloatMove then ns.ToggleFloatMove() end
     elseif cmd == "check" then
         local function has(x) return x and "|cff44ff44yes|r" or "|cffff4444NO|r" end
         ns.Print("v" .. ns.VERSION .. " API check:")
@@ -275,6 +284,6 @@ SlashCmdList.FOREVERCHAT = function(input)
     elseif ns.OpenSettings and cmd == "" then
         ns.OpenSettings()
     else
-        ns.Print("/fchat — settings · /fchat apply · /fchat reset · /fchat on|off · /fchat check")
+        ns.Print("/fchat — settings · /fchat apply · /fchat reset · /fchat on|off · /fchat move · /fchat check")
     end
 end

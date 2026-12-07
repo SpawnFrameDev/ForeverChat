@@ -22,9 +22,30 @@ local function addCheckbox(name, key, tbl, default, tooltip, onChange)
     setting:SetValueChangedCallback(onChange)
 end
 
+local layout
+local function header(text)
+    -- section titles are a nicety: skip them if this client's settings API differs
+    pcall(function()
+        if layout and CreateSettingsListSectionHeaderInitializer then
+            layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(text))
+        end
+    end)
+end
+
+local FLOAT = {
+    { "floatItems",     true,  "Looted items",      "\"+Frilled Lichen x3\" when you loot an item from a mob, chest, fish or node. The same item looted again quickly adds up on one line." },
+    { "floatMoney",     true,  "Looted money",      "\"+38c\" when you loot money." },
+    { "floatSold",      true,  "Auction sold",      "When one of your auctions sells, wherever you are. Shows the price you listed it at, if you posted it with ForeverChat installed (before the auction house cut)." },
+    { "floatWon",       true,  "Auction won",       "When you win an auction." },
+    { "floatOutbid",    true,  "Outbid",            "When someone outbids you." },
+    { "floatExpired",   true,  "Auction expired",   "When one of your auctions ends without selling." },
+    { "floatPosted",    false, "Auction posted",    "When you post an auction." },
+    { "floatCancelled", false, "Auction cancelled", "When you cancel an auction." },
+}
+
 local function build()
     local db = ForeverChatDB
-    category = Settings.RegisterVerticalLayoutCategory("ForeverChat")
+    category, layout = Settings.RegisterVerticalLayoutCategory("ForeverChat")
 
     addCheckbox(L["Enable ForeverChat"], "enabled", db, true,
         L["Turn off to close the sorted tabs. General chat goes back to showing everything."], ns.Apply)
@@ -47,6 +68,25 @@ local function build()
     addCheckbox(L["Addon messages in System"], "addonPrints", db, true,
         L["Text that addons print goes to the System tab instead of General. Some addons write straight to General and can't be moved."],
         ns.UpdatePrintHandler)
+
+    header(L["Floating text"])
+    addCheckbox(L["Floating text on screen"], "floatText", db, true,
+        L["Short text that floats up and fades near the middle of the screen for your loot and auction notices. Pick which ones below. Type /fchat move to move it."],
+        function() end)
+    for _, f in ipairs(FLOAT) do
+        addCheckbox(L[f[3]], f[1], db, f[2], L[f[4]], function() end)
+    end
+    pcall(function()
+        local setting = Settings.RegisterAddOnSetting(category, "ForeverChat_floatSize", "floatSize", db,
+            Settings.VarType.Number, L["Floating text size"], 1)
+        local options = Settings.CreateSliderOptions(0.6, 2, 0.1)
+        if MinimalSliderWithSteppersMixin and options.SetLabelFormatter then
+            options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right,
+                function(v) return math.floor(v * 100 + 0.5) .. "%" end)
+        end
+        Settings.CreateSlider(category, setting, options, L["How big the floating text is."])
+        setting:SetValueChangedCallback(function() if ns.UpdateFloat then ns.UpdateFloat() end end)
+    end)
 
     Settings.RegisterAddOnCategory(category)
 end

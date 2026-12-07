@@ -20,6 +20,12 @@ for f in os.listdir(root):
     if f == "Settings.lua":
         for m in re.finditer(r'= \{ "([^"]+)", "((?:[^"\\]|\\.)*)" \}', src):
             keys.add(m.group(1)); keys.add(m.group(2).replace('\\"', '"'))
+    if f == "Settings.lua":
+        for m in re.finditer(r'\{ "float\w+",\s*(?:true|false),\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)" \}', src):
+            keys.add(m.group(1).replace('\\"', '"')); keys.add(m.group(2).replace('\\"', '"'))
+    if f == "FloatText.lua":
+        for m in re.finditer(r'kind = "(\w+)"', src):
+            keys.add(m.group(1))
     if f == "Extras.lua":
         for m in re.finditer(r'= "(Vendor|Auction House|Mail|Trainer|Flight)"', src):
             keys.add(m.group(1))
