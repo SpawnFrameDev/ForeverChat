@@ -5,7 +5,7 @@
 
 local ADDON, ns = ...
 local L = ns.L
-ns.VERSION = "0.8.0"
+ns.VERSION = "0.8.1"
 
 -- Tab order as they appear after General. "key" is used in saved settings.
 ns.TABS = {
