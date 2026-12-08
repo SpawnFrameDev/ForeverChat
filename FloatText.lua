@@ -255,8 +255,13 @@ local function postHook(isCommodity)
     end
 end
 
-local function onSystem(msg)
+local lastNotice, lastNoticeT, lastVia = nil, 0, nil
+local function onSystem(msg, via)
     if type(msg) ~= "string" or issecret(msg) or not db().floatText then return end
+    -- the same notice can reach us twice (chat event and the game's direct line)
+    local now = GetTime()
+    if msg == lastNotice and via ~= lastVia and now - lastNoticeT < 1 then return end
+    lastNotice, lastNoticeT, lastVia = msg, now, via
     if not noticePatterns then buildNotices() end
     for _, np in ipairs(noticePatterns) do
         local caps = { msg:match(np.pattern) }
@@ -353,7 +358,7 @@ function ns.InitFloat()
         ns.floatEvents = (ns.floatEvents or 0) + 1
         if event == "CHAT_MSG_LOOT" then safe(onLoot, msg)
         elseif event == "QUEST_TURNED_IN" then safe(onQuest, money)
-        elseif event == "CHAT_MSG_SYSTEM" then safe(onSystem, msg)
+        elseif event == "CHAT_MSG_SYSTEM" then safe(onSystem, msg, "event")
         elseif event == "PLAYER_MONEY" then safe(onMoney)
         elseif event == "PLAYER_ENTERING_WORLD" then lastMoney = GetMoney()
         elseif event == "LOOT_READY" or event == "LOOT_OPENED" then

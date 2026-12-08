@@ -1,5 +1,3 @@
-## 0.9.0 (2026-12-08)
-- Changed: auction house messages (sold, won, outbid, expired, created) now show in the **System** tab instead of Loot, so Loot stays just drops and gold.
-- Floating text: item icons next to looted and sold items, a cleaner fade at the end, and a new default spot just above your character. Drag it anywhere with /fchat move.
-- New: /fchat float shows a sample of the floating text so you can see where it appears. /fchat check now says if floating text hit an error.
-- ForeverChat is now credited to SpawnFrame (spawnframe.dev): addon list, license and a line at the bottom of the settings page.
+## 0.9.1 (2026-12-08)
+- Fixed: "A buyer has been found for your auction..." and the other auction house notices still showed in General. The game writes them straight into General without a chat event, so the sorting never saw them. They now go to System. This also covers floating text for them.
+- /fchat check now says how the last auction notice arrived (event or direct).

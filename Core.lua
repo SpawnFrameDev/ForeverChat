@@ -5,7 +5,7 @@
 
 local ADDON, ns = ...
 local L = ns.L
-ns.VERSION = "0.9.0"
+ns.VERSION = "0.9.1"
 
 -- Tab order as they appear after General. "key" is used in saved settings.
 ns.TABS = {
@@ -287,6 +287,7 @@ SlashCmdList.FOREVERCHAT = function(input)
             list[#list + 1] = tab.name .. "=" .. (ns.active[tab.key] and ("#" .. ForeverChatDB.frames[tab.key]) or "off")
         end
         ns.Print("  tabs: " .. table.concat(list, ", "))
+        ns.Print("  last auction notice arrived: " .. (ns.lastAuctionVia or "none yet"))
         ns.Print("  floating text: " .. (ForeverChatDB.floatText and "on" or "OFF") .. ", events seen: " .. (ns.floatEvents or 0)
             .. (ns.floatError and (", last error: " .. ns.floatError) or ", no errors"))
     elseif ns.OpenSettings and cmd == "" then

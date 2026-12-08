@@ -183,6 +183,15 @@ for want, line in zip(["Linen Cloth", "Empty Vial", None, None], lines):
     if want == "Linen Cloth": ok = ok and "x4" in line and "+" in line
     fails += not ok
     print("PASS" if ok else "FAIL", "gold line:", line)
+# auction notice the game writes straight into General (no chat event)
+lua.execute('ChatFrame1:AddMessage("A buyer has been found for your auction of Wintersbite.", 1, 1, 0)')
+lua.execute('ChatFrame1:AddMessage("Bob: A buyer has been found for your auction of x")')
+sysidx = g.ForeverChatDB.frames["system"]
+syslog = [g["ChatFrame%d" % sysidx].log[i] for i in range(1, len(g["ChatFrame%d" % sysidx].log) + 1)]
+genlog = [g.ChatFrame1.log[i] for i in range(1, len(g.ChatFrame1.log) + 1)]
+ok = any("Wintersbite" in x for x in syslog) and not any("Wintersbite" in x for x in genlog) and any("Bob:" in x for x in genlog)
+fails += not ok
+print("PASS" if ok else "FAIL", "direct auction line goes to System, chat stays in General")
 print("open windows:", [g.windows[i].name for i in range(1, 11) if g.windows[i].shown])
 run("all tabs on", [
     ("CHAT_MSG_SAY", "hello", "Player-1-STRANGER", "General"),

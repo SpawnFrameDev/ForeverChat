@@ -130,6 +130,61 @@ end
 --   copyTo = a tab that also shows it without taking it out of General
 ---------------------------------------------------------------------------
 local active = ns.active
+
+---------------------------------------------------------------------------
+-- Auction house lines. Most chat lines arrive as events and the filter below
+-- sorts them. The auction house notices ("A buyer has been found...") are put
+-- straight into General by the game, with no event, so no filter ever sees
+-- them. For those, General's AddMessage hands matching lines to the System
+-- tab instead. Patterns come from the game's own text, so any language works.
+---------------------------------------------------------------------------
+local AUCTION_STRINGS = {
+    "ERR_AUCTION_SOLD_S", "ERR_AUCTION_WON_S", "ERR_AUCTION_STARTED",
+    "ERR_AUCTION_REMOVED", "ERR_AUCTION_REMOVED_S", "ERR_AUCTION_OUTBID_S",
+    "ERR_AUCTION_EXPIRED_S", "ERR_AUCTION_BID_PLACED", "ERR_AUCTION_COMMODITY_PURCHASED",
+    "ERR_AUCTION_WON_COMMODITY", "ERR_AUCTION_BID_INCREMENT", "ERR_AUCTION_HIGHER_BID",
+    "ERR_AUCTION_BID_OWN", "ERR_AUCTION_DATABASE_ERROR", "ERR_AUCTION_ITEM_NOT_FOUND",
+    "ERR_AUCTION_MIN_BID", "ERR_AUCTION_REPAIR", "ERR_AUCTION_USED_CHARGES",
+    "ERR_AUCTION_QUEST_ITEM", "ERR_AUCTION_BAG", "ERR_AUCTION_LIMITED_DURATION_ITEM",
+    "ERR_AUCTION_BOUND_ITEM", "ERR_AUCTION_HOUSE_DISABLED", "ERR_AUCTION_ENOUGH_ITEMS",
+    "ERR_AUCTION_EQUIPPED_BAG", "ERR_AUCTION_WRAPPED_ITEM", "ERR_AUCTION_NOT_ENOUGH_MONEY",
+}
+local auctionPatterns
+local function isAuctionLine(msg)
+    if type(msg) ~= "string" or issecret(msg) then return false end
+    if not auctionPatterns then
+        auctionPatterns = {}
+        for _, name in ipairs(AUCTION_STRINGS) do
+            local s = _G[name]
+            if type(s) == "string" and s ~= "" then auctionPatterns[#auctionPatterns + 1] = toPattern(s) end
+        end
+    end
+    -- ignore a leading timestamp and colour codes
+    local plain = msg:gsub("^|c%x%x%x%x%x%x%x%x", ""):gsub("|r$", ""):gsub("^%d+:%d+[%d:]*%s+", "")
+    for i = 1, #auctionPatterns do
+        if plain:find(auctionPatterns[i]) then return true end
+    end
+    return false
+end
+ns.isAuctionLine = isAuctionLine
+
+local function hookGeneral()
+    local general = DEFAULT_CHAT_FRAME or ChatFrame1
+    if not general or general.fcWrapped or type(general.AddMessage) ~= "function" then return end
+    general.fcWrapped = true
+    local orig = general.AddMessage
+    general.AddMessage = function(self, msg, ...)
+        if ForeverChatDB and ForeverChatDB.enabled and isAuctionLine(msg) then
+            ns.lastAuctionVia = "direct"
+            if ns.floatNotice then ns.floatNotice(msg) end
+            if active.system then
+                local sys = ns.FrameFor and ns.FrameFor("system")
+                if sys and sys ~= self and sys.AddMessage then return sys:AddMessage(msg, ...) end
+            end
+        end
+        return orig(self, msg, ...)
+    end
+end
 local lastEvent, lastLine, lastOwner, lastCopy
 
 local function classify(event, msg, guid, lineID)
@@ -139,6 +194,7 @@ local function classify(event, msg, guid, lineID)
     if owner == nil and SPECIAL[event] then
         if event == "CHAT_MSG_SYSTEM" then
             owner = "system"   -- auction notices are system lines too: less clutter in Loot
+            if isAuctionLine(msg) then ns.lastAuctionVia = "event" end
         elseif event == "CHAT_MSG_LOOT" then
             owner = (gathering and isOwnLoot(msg, guid)) and "professions" or "loot"
         elseif event == "CHAT_MSG_TRADESKILLS" then
@@ -182,6 +238,7 @@ local function filter(frame, event, msg, ...)
 end
 
 function ns.InitSorting()
+    hookGeneral()
     for _, e in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED" }) do
         pcall(lootWatch.RegisterEvent, lootWatch, e)
     end
