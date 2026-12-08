@@ -24,3 +24,6 @@ Your loot and auction notices can float up on screen. Pick which ones in the set
 - Releasing: set `## Version:` in ForeverChat.toc, put that version's notes in
   `dev/release-notes.md`, then run the Release workflow with the version (or push a tag `vX.Y.Z`).
   It checks the version, runs the tests and uploads to CurseForge with the BigWigs packager.
+
+## Studio standards
+This product follows the SpawnFrame studio standards (brand, design, engineering, product and release lifecycle). There is one copy, kept by SpawnFrame (`claude/design-standard.md` in the SpawnFrame project), so this repository links to it instead of keeping its own.

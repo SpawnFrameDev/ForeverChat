@@ -93,6 +93,9 @@ local function build()
         setting:SetValueChangedCallback(function() if ns.UpdateFloat then ns.UpdateFloat() end end)
     end)
 
+    -- who makes it (studio standard: every product says who made it and links home)
+    header("ForeverChat " .. ns.VERSION .. "  ·  SpawnFrame  ·  spawnframe.dev")
+
     Settings.RegisterAddOnCategory(category)
 end
 

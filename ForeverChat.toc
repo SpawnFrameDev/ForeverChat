@@ -7,7 +7,7 @@
 ## Notes-esMX: Ordena el chat en las pestañas Grupo, Hermandad, Amigos, Botín, Profesiones y Sistema. Usa las pestañas del juego.
 ## Notes-ptBR: Organiza o chat nas abas Grupo, Guilda, Amigos, Saque, Profissões e Sistema. Usa as abas do próprio jogo.
 ## Notes-ruRU: Раскладывает чат по вкладкам Группа, Гильдия, Друзья, Добыча, Профессии и Система. Использует вкладки самой игры.
-## Author: zlee
+## Author: SpawnFrame
 ## Version: 0.8.1
 ## SavedVariables: ForeverChatDB
 ## X-Curse-Project-ID: 1811600
