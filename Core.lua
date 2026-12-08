@@ -5,7 +5,7 @@
 
 local ADDON, ns = ...
 local L = ns.L
-ns.VERSION = "0.7.0"
+ns.VERSION = "0.8.0"
 
 -- Tab order as they appear after General. "key" is used in saved settings.
 ns.TABS = {
@@ -40,6 +40,8 @@ local DEFAULTS = {
     goldLines = true,      -- "Vendor: +1g 20s" lines in the Loot tab
     -- floating text on screen (0.7.0): your loot and auction notices
     floatText = true, floatItems = true, floatMoney = true,
+    floatQuest = true, floatMail = true,   -- 0.8.0: quest rewards and mailbox money
+    unreadCounts = true,                    -- 0.8.0: a count on Group, Guild and Friends tabs
     floatSold = true, floatWon = true, floatOutbid = true, floatExpired = true,
     floatPosted = false, floatCancelled = false,
     floatSize = 1,
@@ -242,6 +244,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         if ns.InitExtras then ns.InitExtras() end
         if ns.InitFloat then ns.InitFloat() end
         if ns.InitTabChat then ns.InitTabChat() end
+        if ns.InitUnread then ns.InitUnread() end
         if ns.InitSettings then ns.InitSettings() end
     elseif event == "PLAYER_ENTERING_WORLD" then
         events:UnregisterEvent("PLAYER_ENTERING_WORLD")

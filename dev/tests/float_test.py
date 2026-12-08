@@ -114,6 +114,22 @@ l = lines(); check("money merges (+50c)", l == ["|cffffffff+50c|r"], l)
 finish_all(); ns._setLootOpen(False); g.money = 9000; ns._onMoney()
 check("no float when not looting (vendor, quest, mail)", len(lines()) == 0, lines())
 
+# quest rewards and mailbox money (0.8.0)
+lua.execute("ForeverChatDB.floatQuest = true; ForeverChatDB.floatMail = true")
+ns._onQuest(12000)
+l = lines(); check("quest money floats", len(l) == 1 and "+12000c" in l[0] and "Quest" in l[0], l)
+finish_all(); ns._onQuest(0); check("a quest with no money: nothing", len(lines()) == 0, lines())
+lua.execute("ForeverChatDB.floatQuest = false"); ns._onQuest(500); check("quest off: nothing", len(lines()) == 0, lines())
+lua.execute("ns_place = 'Mail'")
+ns.GoldPlace = lua.eval("function() return ns_place end")
+g.money = 9300; ns._onMoney(); g.money = 9500; ns._onMoney()
+l = lines(); check("mail money adds up on one line", len(l) == 1 and "+500c" in l[0] and "Mail" in l[0], l)
+finish_all(); lua.execute("ns_place = 'Vendor'"); g.money = 9900; ns._onMoney()
+check("vendor money: no float", len(lines()) == 0, lines())
+lua.execute("ForeverChatDB.floatMail = false; ns_place = 'Mail'"); g.money = 9950; ns._onMoney()
+check("mail off: nothing", len(lines()) == 0, lines())
+ns.GoldPlace = None
+
 # auction notices
 g.hooks.PostCommodity(lua.table_from({"name": "Linen Cloth", "link": "|cffffffff|Hitem:2:|h[Linen Cloth]|h|r"}), 1, 20, 700)
 ns._onSystem("A buyer has been found for your auction of Linen Cloth.")

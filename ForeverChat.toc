@@ -8,7 +8,7 @@
 ## Notes-ptBR: Organiza o chat nas abas Grupo, Guilda, Amigos, Saque, Profissões e Sistema. Usa as abas do próprio jogo.
 ## Notes-ruRU: Раскладывает чат по вкладкам Группа, Гильдия, Друзья, Добыча, Профессии и Система. Использует вкладки самой игры.
 ## Author: zlee
-## Version: 0.7.0
+## Version: 0.8.0
 ## SavedVariables: ForeverChatDB
 ## X-Curse-Project-ID: 1811600
 ## X-Wago-ID: BNBwol6x
@@ -21,4 +21,5 @@ Sorting.lua
 Extras.lua
 FloatText.lua
 TabChat.lua
+Unread.lua
 Settings.lua

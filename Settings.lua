@@ -35,6 +35,8 @@ end
 local FLOAT = {
     { "floatItems",     true,  "Looted items",      "\"+Frilled Lichen x3\" when you loot an item from a mob, chest, fish or node. The same item looted again quickly adds up on one line." },
     { "floatMoney",     true,  "Looted money",      "\"+38c\" when you loot money." },
+    { "floatQuest",     true,  "Quest money",       "\"+1g 20s  Quest\" when a quest you hand in pays money." },
+    { "floatMail",      true,  "Mail money",        "\"+3g 40s  Mail\" when you take money from letters (auction sales, other players). Several letters add up on one line." },
     { "floatSold",      true,  "Auction sold",      "When one of your auctions sells, wherever you are. Shows the price you listed it at, if you posted it with ForeverChat installed (before the auction house cut)." },
     { "floatWon",       true,  "Auction won",       "When you win an auction." },
     { "floatOutbid",    true,  "Outbid",            "When someone outbids you." },
@@ -65,6 +67,9 @@ local function build()
     addCheckbox(L["Show other players' crafting"], "otherCrafts", db, true,
         L["\"Bob creates Bolt of Linen Cloth.\" lines from people near you. On: shown in the Professions tab. Off: hidden. Your own crafts always show."],
         function() end)
+    addCheckbox(L["Unread counts on tabs"], "unreadCounts", db, true,
+        L["A small number on the Group, Guild and Friends tabs when messages arrive while you're on another tab. Not on General, Loot, Professions or System, where messages never stop. Your own messages don't count."],
+        function() for _, k in ipairs({ "group", "guild", "friends" }) do if ns.UpdateUnread then ns.UpdateUnread(k) end end end)
     addCheckbox(L["Addon messages in System"], "addonPrints", db, true,
         L["Text that addons print goes to the System tab instead of General. Some addons write straight to General and can't be moved."],
         ns.UpdatePrintHandler)

@@ -13,6 +13,7 @@ local _, ns = ...
 -- Gold lines
 ---------------------------------------------------------------------------
 local place            -- "Vendor", "Auction House", "Mail", "Trainer", "Flight"
+function ns.GoldPlace() return place end   -- FloatText: money taken at the mailbox
 local lastMoney
 
 local function moneyText(copper)

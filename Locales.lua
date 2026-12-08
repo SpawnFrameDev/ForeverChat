@@ -310,6 +310,58 @@ for loc, t in pairs(ADD) do
     if T[loc] then for k, v in pairs(t) do T[loc][k] = v end end
 end
 
+-- 0.8.0: unread counts, quest and mail money
+local ADD8 = {
+    deDE = {
+        ["Quest"] = "Quest",
+        ["Quest money"] = "Questgeld",
+        ["Mail money"] = "Postgeld",
+        ["Unread counts on tabs"] = "Ungelesen-Zähler auf Tabs",
+        ["\"+1g 20s  Quest\" when a quest you hand in pays money."] = "„+1g 20s  Quest“, wenn eine abgegebene Quest Geld bringt.",
+        ["\"+3g 40s  Mail\" when you take money from letters (auction sales, other players). Several letters add up on one line."] = "„+3g 40s  Post“, wenn du Geld aus Briefen nimmst (Auktionsverkäufe, andere Spieler). Mehrere Briefe werden in einer Zeile zusammengezählt.",
+        ["A small number on the Group, Guild and Friends tabs when messages arrive while you're on another tab. Not on General, Loot, Professions or System, where messages never stop. Your own messages don't count."] = "Eine kleine Zahl auf den Tabs Gruppe, Gilde und Freunde, wenn Nachrichten ankommen, während du in einem anderen Tab bist. Nicht auf Allgemein, Beute, Berufe oder System, wo ständig Nachrichten kommen. Deine eigenen Nachrichten zählen nicht.",
+    },
+    frFR = {
+        ["Quest"] = "Quête",
+        ["Quest money"] = "Argent des quêtes",
+        ["Mail money"] = "Argent du courrier",
+        ["Unread counts on tabs"] = "Messages non lus sur les onglets",
+        ["\"+1g 20s  Quest\" when a quest you hand in pays money."] = "« +1g 20s  Quête » quand une quête rendue rapporte de l'argent.",
+        ["\"+3g 40s  Mail\" when you take money from letters (auction sales, other players). Several letters add up on one line."] = "« +3g 40s  Courrier » quand vous prenez l'argent des lettres (ventes aux enchères, autres joueurs). Plusieurs lettres s'additionnent sur une ligne.",
+        ["A small number on the Group, Guild and Friends tabs when messages arrive while you're on another tab. Not on General, Loot, Professions or System, where messages never stop. Your own messages don't count."] = "Un petit nombre sur les onglets Groupe, Guilde et Amis quand des messages arrivent pendant que vous êtes sur un autre onglet. Pas sur Général, Butin, Métiers ou Système, où les messages ne s'arrêtent jamais. Vos propres messages ne comptent pas.",
+    },
+    esES = {
+        ["Quest"] = "Misión",
+        ["Quest money"] = "Dinero de misiones",
+        ["Mail money"] = "Dinero del correo",
+        ["Unread counts on tabs"] = "Mensajes sin leer en las pestañas",
+        ["\"+1g 20s  Quest\" when a quest you hand in pays money."] = "«+1g 20s  Misión» cuando una misión que entregas da dinero.",
+        ["\"+3g 40s  Mail\" when you take money from letters (auction sales, other players). Several letters add up on one line."] = "«+3g 40s  Correo» cuando sacas dinero de las cartas (ventas en subasta, otros jugadores). Varias cartas se suman en una línea.",
+        ["A small number on the Group, Guild and Friends tabs when messages arrive while you're on another tab. Not on General, Loot, Professions or System, where messages never stop. Your own messages don't count."] = "Un pequeño número en las pestañas Grupo, Hermandad y Amigos cuando llegan mensajes mientras estás en otra pestaña. No en General, Botín, Profesiones ni Sistema, donde los mensajes nunca paran. Tus propios mensajes no cuentan.",
+    },
+    ptBR = {
+        ["Quest"] = "Missão",
+        ["Quest money"] = "Dinheiro de missões",
+        ["Mail money"] = "Dinheiro do correio",
+        ["Unread counts on tabs"] = "Não lidas nas abas",
+        ["\"+1g 20s  Quest\" when a quest you hand in pays money."] = "\"+1g 20s  Missão\" quando uma missão entregue paga dinheiro.",
+        ["\"+3g 40s  Mail\" when you take money from letters (auction sales, other players). Several letters add up on one line."] = "\"+3g 40s  Correio\" quando você pega dinheiro das cartas (vendas no leilão, outros jogadores). Várias cartas somam em uma linha.",
+        ["A small number on the Group, Guild and Friends tabs when messages arrive while you're on another tab. Not on General, Loot, Professions or System, where messages never stop. Your own messages don't count."] = "Um pequeno número nas abas Grupo, Guilda e Amigos quando chegam mensagens enquanto você está em outra aba. Não em Geral, Saque, Profissões ou Sistema, onde as mensagens não param. Suas próprias mensagens não contam.",
+    },
+    ruRU = {
+        ["Quest"] = "Задание",
+        ["Quest money"] = "Деньги за задания",
+        ["Mail money"] = "Деньги из почты",
+        ["Unread counts on tabs"] = "Счётчик непрочитанного на вкладках",
+        ["\"+1g 20s  Quest\" when a quest you hand in pays money."] = "«+1g 20s  Задание», когда сданное задание приносит деньги.",
+        ["\"+3g 40s  Mail\" when you take money from letters (auction sales, other players). Several letters add up on one line."] = "«+3g 40s  Почта», когда вы забираете деньги из писем (продажи на аукционе, другие игроки). Несколько писем складываются в одну строку.",
+        ["A small number on the Group, Guild and Friends tabs when messages arrive while you're on another tab. Not on General, Loot, Professions or System, where messages never stop. Your own messages don't count."] = "Небольшое число на вкладках Группа, Гильдия и Друзья, когда приходят сообщения, пока вы на другой вкладке. Не на Общей, Добыче, Профессиях и Системе, где сообщения идут постоянно. Ваши собственные сообщения не считаются.",
+    },
+}
+for loc, t in pairs(ADD8) do
+    if T[loc] then for k, v in pairs(t) do T[loc][k] = v end end
+end
+
 local locale = GetLocale and GetLocale() or "enUS"
 local strings = T[locale] or {}
 ns.L = setmetatable({}, { __index = function(_, key) return strings[key] or key end })

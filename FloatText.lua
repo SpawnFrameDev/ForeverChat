@@ -2,6 +2,7 @@
 -- Short text that floats up and fades near the middle of the screen:
 --   your loot:      "+38c", "+Frilled Lichen x3" (quick repeats of the same item merge)
 --   auction notices: "Sold: Linen Cloth · 7s each", "Outbid: Copper Ore", ...
+--   quest rewards and mailbox money (0.8.0): "+1g 20s  Quest", "+3g 40s  Mail"
 -- Each kind has its own checkbox. Nothing runs until you loot something or an
 -- auction notice arrives; a handful of text lines are reused, and the game's
 -- own fade animation does the moving (no per-frame code).
@@ -163,13 +164,27 @@ local function onLoot(msg)
     show("item:" .. name, LOOT_LIFE, count, function(n) return "+" .. (itemText(item, n)) end)
 end
 
+local function tagged(n, tag) return "|cffffffff+" .. moneyText(n) .. "|r  |cffbbbbbb" .. tag .. "|r" end
+
 local function onMoney()
     local now = GetMoney()
     local delta = lastMoney and (now - lastMoney) or 0
     lastMoney = now
-    if delta <= 0 or not lootOpen then return end
-    if not db().floatText or not db().floatMoney then return end
-    show("money", LOOT_LIFE, delta, function(n) return "|cffffffff+" .. moneyText(n) .. "|r" end)
+    if delta <= 0 or not db().floatText then return end
+    if lootOpen then
+        if not db().floatMoney then return end
+        show("money", LOOT_LIFE, delta, function(n) return "|cffffffff+" .. moneyText(n) .. "|r" end)
+    elseif ns.GoldPlace and ns.GoldPlace() == "Mail" and db().floatMail then
+        -- money taken from letters: one line that adds up while you go through them
+        show("mail", LOOT_LIFE, delta, function(n) return tagged(n, L["Mail"]) end)
+    end
+end
+
+-- Quest rewards: the game says how much money the quest gave (QUEST_TURNED_IN)
+local function onQuest(money)
+    if type(money) ~= "number" or money <= 0 then return end
+    if not (db().floatText and db().floatQuest) then return end
+    show("quest", LOOT_LIFE, money, function(n) return tagged(n, L["Quest"]) end)
 end
 
 ---------------------------------------------------------------------------
@@ -307,11 +322,12 @@ end
 function ns.InitFloat()
     local f = CreateFrame("Frame")
     for _, e in ipairs({ "CHAT_MSG_LOOT", "CHAT_MSG_SYSTEM", "PLAYER_MONEY", "PLAYER_ENTERING_WORLD",
-        "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED" }) do
+        "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_TURNED_IN" }) do
         pcall(f.RegisterEvent, f, e)
     end
-    f:SetScript("OnEvent", function(_, event, msg)
+    f:SetScript("OnEvent", function(_, event, msg, _, money)
         if event == "CHAT_MSG_LOOT" then pcall(onLoot, msg)
+        elseif event == "QUEST_TURNED_IN" then pcall(onQuest, money)
         elseif event == "CHAT_MSG_SYSTEM" then pcall(onSystem, msg)
         elseif event == "PLAYER_MONEY" then pcall(onMoney)
         elseif event == "PLAYER_ENTERING_WORLD" then lastMoney = GetMoney()
@@ -331,6 +347,6 @@ function ns.InitFloat()
 end
 
 -- for the tests
-ns._onLoot, ns._onSystem, ns._onMoney = onLoot, onSystem, onMoney
+ns._onLoot, ns._onSystem, ns._onMoney, ns._onQuest = onLoot, onSystem, onMoney, onQuest
 ns._setLootOpen = function(v) lootOpen = v end
 ns._floatActive = active
