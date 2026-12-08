@@ -26,7 +26,7 @@ local function db() return ForeverChatDB end
 local function placeAnchor()
     local p = db().floatPos
     anchor:ClearAllPoints()
-    anchor:SetPoint("CENTER", UIParent, "CENTER", p and p.x or 0, p and p.y or 140)
+    anchor:SetPoint("CENTER", UIParent, "CENTER", p and p.x or 0, p and p.y or 110)
 end
 
 local function ensureAnchor()
@@ -55,6 +55,7 @@ local function newLine()
         f.key = nil
         pool[#pool + 1] = f
     end)
+    ag:SetToFinalAlpha(true)
     f.anim = ag
     return f
 end
@@ -113,11 +114,18 @@ local function itemInfo(text)
     local color = link and link:match("|c(%x%x%x%x%x%x%x%x)")
     local icon
     pcall(function()
+        local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+        if instant then
+            local _, _, _, _, tex = instant(link or name)
+            icon = tex
+        end
+    end)
+    pcall(function()
         local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
         local n, l, q, _, _, _, _, _, _, tex = get(link or name)
         if n then
             name = n
-            icon = tex
+            icon = icon or tex
             if not color and l then color = l:match("|c(%x%x%x%x%x%x%x%x)") end
         end
     end)
@@ -126,7 +134,7 @@ end
 
 local function itemText(text, count)
     local name, color, icon = itemInfo(text)
-    local s = (icon and ("|T" .. icon .. ":18:18:0:0|t ") or "") .. "|c" .. color .. name .. "|r"
+    local s = (icon and ("|T" .. icon .. ":20:20:0:0|t ") or "") .. "|c" .. color .. name .. "|r"
     if count and count > 1 then s = s .. " |cffffffffx" .. count .. "|r" end
     return s, name
 end
@@ -312,6 +320,18 @@ function ns.ToggleFloatMove()
     return on
 end
 
+-- /fchat float: shows a sample of each kind so you can see where it appears
+function ns.FloatTest()
+    ns.floatError = nil
+    local ok, err = pcall(function()
+        show(nil, LOOT_LIFE + 1, 1, function() return itemText("|cffffffff|Hitem:6948::::::::::::|h[Hearthstone]|h|r", 1) end)
+        show(nil, LOOT_LIFE + 1, 1, function() return "|cffffffff+" .. moneyText(3800) .. "|r" end)
+        show(nil, AH_LIFE, 1, function() return "|cffffd100" .. L["Sold"] .. ":|r " .. itemText("Linen Cloth", 2) end)
+    end)
+    if not ok then ns.floatError = tostring(err) end
+    return ns.floatError
+end
+
 function ns.UpdateFloat()
     -- new size is used by the next line that shows; nothing to redraw
 end
@@ -325,11 +345,16 @@ function ns.InitFloat()
         "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_TURNED_IN" }) do
         pcall(f.RegisterEvent, f, e)
     end
+    local function safe(fn, ...)
+        local ok, err = pcall(fn, ...)
+        if not ok then ns.floatError = tostring(err) end
+    end
     f:SetScript("OnEvent", function(_, event, msg, _, money)
-        if event == "CHAT_MSG_LOOT" then pcall(onLoot, msg)
-        elseif event == "QUEST_TURNED_IN" then pcall(onQuest, money)
-        elseif event == "CHAT_MSG_SYSTEM" then pcall(onSystem, msg)
-        elseif event == "PLAYER_MONEY" then pcall(onMoney)
+        ns.floatEvents = (ns.floatEvents or 0) + 1
+        if event == "CHAT_MSG_LOOT" then safe(onLoot, msg)
+        elseif event == "QUEST_TURNED_IN" then safe(onQuest, money)
+        elseif event == "CHAT_MSG_SYSTEM" then safe(onSystem, msg)
+        elseif event == "PLAYER_MONEY" then safe(onMoney)
         elseif event == "PLAYER_ENTERING_WORLD" then lastMoney = GetMoney()
         elseif event == "LOOT_READY" or event == "LOOT_OPENED" then
             lootToken = lootToken + 1; lootOpen = true

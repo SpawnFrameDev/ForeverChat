@@ -52,6 +52,7 @@ function proto:CreateAnimationGroup()
     function a:SetFromAlpha() end function a:SetToAlpha() end function a:SetStartDelay() end
     return a
   end
+  function ag:SetToFinalAlpha() end
   function ag:SetScript(k, fn) self.done = fn end
   function ag:Play() self.playing = true end
   function ag:Stop() self.playing = false end

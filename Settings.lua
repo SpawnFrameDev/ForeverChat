@@ -10,9 +10,9 @@ local LABELS = {
     group = { "Group", "Party, raid (including raid warnings) and instance chat. You're only ever in one group at a time, so they share a tab." },
     guild = { "Guild", "Guild and officer chat." },
     friends = { "Friends", "Whispers from people on your friends list and Battle.net friends. Their say/yell also shows here (and stays in General)." },
-    loot = { "Loot", "Item drops from mobs and chests, gold looted, currency, vendor and auction house gold, and auction house sold/won/outbid/expired messages." },
+    loot = { "Loot", "Item drops from mobs and chests, gold looted, currency, and vendor and auction house gold." },
     professions = { "Professions", "Crafting (yours, plus other players' if that setting is on), skill-ups, and what you get from fishing, mining and herbalism." },
-    system = { "System", "Server and game messages: achievements, XP and reputation, errors, AFK/DND, friends coming online, channel notices." },
+    system = { "System", "Server and game messages: achievements, XP and reputation, errors, AFK/DND, friends coming online, channel notices, and auction house sold/won/outbid/expired messages." },
 }
 
 local function addCheckbox(name, key, tbl, default, tooltip, onChange)

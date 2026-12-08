@@ -194,7 +194,7 @@ run("all tabs on", [
     ("CHAT_MSG_LOOT", "You receive loot: [Small Egg].", "Player-1-ME", "Loot"),
     ("CHAT_MSG_LOOT", "Bob receives loot: [Small Egg].", "Player-1-OTHER", "Loot"),
     ("CHAT_MSG_MONEY", "You loot 5 Silver", None, "Loot"),
-    ("CHAT_MSG_SYSTEM", "A buyer has been found for your auction of [Linen Cloth].", None, "Loot"),
+    ("CHAT_MSG_SYSTEM", "A buyer has been found for your auction of [Linen Cloth].", None, "System"),
     ("CHAT_MSG_SYSTEM", "Bob has come online.", None, "System"),
     ("CHAT_MSG_SKILL", "Your skill in Fishing has increased to 50.", None, "Professions"),
     ("CHAT_MSG_TRADESKILLS", "Raiilla Silverine creates Bolt of Linen Cloth.", "Player-1-OTHER", "Professions"),

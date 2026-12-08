@@ -5,7 +5,7 @@
 
 local ADDON, ns = ...
 local L = ns.L
-ns.VERSION = "0.8.1"
+ns.VERSION = "0.9.0"
 
 -- Tab order as they appear after General. "key" is used in saved settings.
 ns.TABS = {
@@ -271,6 +271,9 @@ SlashCmdList.FOREVERCHAT = function(input)
         ns.Print(cmd == "on" and L["On."] or L["Off. Your sorted tabs are closed and chat is back to normal."])
     elseif cmd == "move" then
         if ns.ToggleFloatMove then ns.ToggleFloatMove() end
+    elseif cmd == "float" then
+        local err = ns.FloatTest and ns.FloatTest()
+        ns.Print(err and ("Floating text error: " .. err) or "Sample floating text sent. If you don't see it, type /fchat check.")
     elseif cmd == "check" then
         local function has(x) return x and "|cff44ff44yes|r" or "|cffff4444NO|r" end
         ns.Print("v" .. ns.VERSION .. " API check:")
@@ -284,9 +287,11 @@ SlashCmdList.FOREVERCHAT = function(input)
             list[#list + 1] = tab.name .. "=" .. (ns.active[tab.key] and ("#" .. ForeverChatDB.frames[tab.key]) or "off")
         end
         ns.Print("  tabs: " .. table.concat(list, ", "))
+        ns.Print("  floating text: " .. (ForeverChatDB.floatText and "on" or "OFF") .. ", events seen: " .. (ns.floatEvents or 0)
+            .. (ns.floatError and (", last error: " .. ns.floatError) or ", no errors"))
     elseif ns.OpenSettings and cmd == "" then
         ns.OpenSettings()
     else
-        ns.Print("/fchat — settings · /fchat apply · /fchat reset · /fchat on|off · /fchat move · /fchat check")
+        ns.Print("/fchat — settings · /fchat apply · /fchat reset · /fchat on|off · /fchat move · /fchat float · /fchat check")
     end
 end

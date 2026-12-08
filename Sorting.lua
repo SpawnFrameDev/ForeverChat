@@ -37,17 +37,8 @@ local SPECIAL = {
 }
 
 ---------------------------------------------------------------------------
--- Auction house lines arrive as system messages. Build match patterns from
--- the game's own text so this works in any client language.
+-- Pattern builder: turns a game string like LOOT_ITEM_SELF into a match pattern.
 ---------------------------------------------------------------------------
-local AUCTION_STRINGS = {
-    "ERR_AUCTION_SOLD_S", "ERR_AUCTION_WON_S", "ERR_AUCTION_STARTED",
-    "ERR_AUCTION_REMOVED", "ERR_AUCTION_REMOVED_S", "ERR_AUCTION_OUTBID_S",
-    "ERR_AUCTION_EXPIRED_S", "ERR_AUCTION_BID_PLACED", "ERR_AUCTION_COMMODITY_PURCHASED",
-    "ERR_AUCTION_WON_COMMODITY",
-}
-local auctionPatterns = {}
-
 local function toPattern(fmt)
     local p = fmt:gsub("%%%d?%$?s", "\1"):gsub("%%%d?%$?d", "\2")
     p = p:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
@@ -55,26 +46,8 @@ local function toPattern(fmt)
     return "^" .. p .. "$"
 end
 
-local function buildPatterns()
-    wipe(auctionPatterns)
-    for _, name in ipairs(AUCTION_STRINGS) do
-        local s = _G[name]
-        if type(s) == "string" and s ~= "" then
-            auctionPatterns[#auctionPatterns + 1] = toPattern(s)
-        end
-    end
-end
-
 ns._toPattern = toPattern
 
-local function isAuctionLine(msg)
-    if type(msg) ~= "string" or issecret(msg) then return false end
-    for i = 1, #auctionPatterns do
-        if msg:find(auctionPatterns[i]) then return true end
-    end
-    return false
-end
-ns.isAuctionLine = isAuctionLine
 
 ---------------------------------------------------------------------------
 -- Friends
@@ -165,7 +138,7 @@ local function classify(event, msg, guid, lineID)
     local owner, copy = OWNER[event], nil
     if owner == nil and SPECIAL[event] then
         if event == "CHAT_MSG_SYSTEM" then
-            owner = (active.loot and isAuctionLine(msg)) and "loot" or "system"
+            owner = "system"   -- auction notices are system lines too: less clutter in Loot
         elseif event == "CHAT_MSG_LOOT" then
             owner = (gathering and isOwnLoot(msg, guid)) and "professions" or "loot"
         elseif event == "CHAT_MSG_TRADESKILLS" then
@@ -209,7 +182,6 @@ local function filter(frame, event, msg, ...)
 end
 
 function ns.InitSorting()
-    buildPatterns()
     for _, e in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED" }) do
         pcall(lootWatch.RegisterEvent, lootWatch, e)
     end
