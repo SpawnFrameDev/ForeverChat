@@ -39,6 +39,8 @@ jobs:
           python dev/tests/migrate_test.py "$PWD"
           python dev/tests/locale_test.py "$PWD"
           python dev/tests/float_test.py "$PWD"
+          python dev/tests/unread_test.py "$PWD"
+          python dev/tests/ownership_test.py "$PWD"
 
   release:
     needs: test

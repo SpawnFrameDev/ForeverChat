@@ -30,6 +30,7 @@ local frameProto = {}
 frameProto.__index = frameProto
 function frameProto:RegisterEvent(e) self.events[e] = true end
 function frameProto:UnregisterEvent(e) self.events[e] = nil end
+function frameProto:IsEventRegistered(e) return self.events[e] == true end
 function frameProto:SetScript(_, fn) self.onEvent = fn end
 function frameProto:GetID() return self.id end
 function frameProto:AddMessage(t) table.insert(self.log, t) end
@@ -57,6 +58,7 @@ inGroup, inGuild, inRaid = false, true, false
 function IsInGroup(cat) if cat then return false end return inGroup end
 function IsInGuild() return inGuild end
 function IsInRaid() return inRaid end
+function GetChatWindowMessages(i) return table.unpack(_G["ChatFrame"..i].messageTypeList) end
 function GetChatWindowInfo(i) local w = windows[i]; return w.name,14,0,0,0,1,w.shown,false,w.shown end
 function ChatFrame_AddMessageGroup(f, g)
   table.insert(f.messageTypeList, g)
@@ -186,7 +188,7 @@ for want, line in zip(["Linen Cloth", "Empty Vial", None, None], lines):
 # auction notice the game writes straight into General (no chat event)
 lua.execute('ChatFrame1:AddMessage("A buyer has been found for your auction of Wintersbite.", 1, 1, 0)')
 lua.execute('ChatFrame1:AddMessage("Bob: A buyer has been found for your auction of x")')
-sysidx = g.ForeverChatDB.frames["system"]
+sysidx = ns.slots["system"]
 syslog = [g["ChatFrame%d" % sysidx].log[i] for i in range(1, len(g["ChatFrame%d" % sysidx].log) + 1)]
 genlog = [g.ChatFrame1.log[i] for i in range(1, len(g.ChatFrame1.log) + 1)]
 ok = any("Wintersbite" in x for x in syslog) and not any("Wintersbite" in x for x in genlog) and any("Bob:" in x for x in genlog)
@@ -259,9 +261,10 @@ lua.execute("inRaid = false")
 click("Guild", "GUILD")
 click("General", "SAY")
 click("Loot", "SAY")
-click("Friends", "SAY")        # no friend yet
+click("Guild", "GUILD")
+click("Friends", "GUILD")      # no friend yet: the chat box stays where it was
 ns._rememberFriend("CHAT_MSG_WHISPER", "Stranger", "Player-1-STRANGER")
-click("Friends", "SAY")
+click("Friends", "GUILD")
 ns._rememberFriend("CHAT_MSG_WHISPER", "Buddy", "Player-1-FRIEND")
 click("Friends", "WHISPER", "Buddy")
 ns._rememberFriend("CHAT_MSG_BN_WHISPER", "|Kq1|k", None)

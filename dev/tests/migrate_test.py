@@ -30,6 +30,7 @@ local frameProto = {}
 frameProto.__index = frameProto
 function frameProto:RegisterEvent(e) self.events[e] = true end
 function frameProto:UnregisterEvent(e) self.events[e] = nil end
+function frameProto:IsEventRegistered(e) return self.events[e] == true end
 function frameProto:SetScript(_, fn) self.onEvent = fn end
 function frameProto:GetID() return self.id end
 function frameProto:AddMessage(t) table.insert(self.log, t) end
@@ -57,6 +58,7 @@ inGroup, inGuild, inRaid = false, true, false
 function IsInGroup(cat) if cat then return false end return inGroup end
 function IsInGuild() return inGuild end
 function IsInRaid() return inRaid end
+function GetChatWindowMessages(i) return table.unpack(_G["ChatFrame"..i].messageTypeList) end
 function GetChatWindowInfo(i) local w = windows[i]; return w.name,14,0,0,0,1,w.shown,false,w.shown end
 function ChatFrame_AddMessageGroup(f, g)
   table.insert(f.messageTypeList, g)
@@ -125,6 +127,7 @@ ForeverChatDB = {}
 ns_tbl = ns
 # copy defaults manually: easiest is to reuse the module's ADDON_LOADED — call InitSorting etc after defaults
 
+g.NS = ns
 # Slot 3 is a hidden reserved Blizzard window: usable slots are 1,2,4-10 (9 total).
 lua.execute("""
 function FCF_OpenNewWindow(name)
@@ -137,6 +140,8 @@ ForeverChatDB = { enabled = true, goldLines = true, addonPrints = true, otherCra
 for n, name in ipairs(old) do
   windows[n + 3] = {name=name, shown=true}
   ForeverChatDB.frames[keys[n]] = n + 3
+  local own = { party={"PARTY","PARTY_LEADER"}, raid={"RAID","RAID_LEADER","RAID_WARNING"}, instance={"INSTANCE_CHAT","INSTANCE_CHAT_LEADER"} }
+  for _, t in ipairs(own[keys[n]] or NS.GROUPS[keys[n]]) do ChatFrame_AddMessageGroup(_G["ChatFrame"..(n + 3)], t) end
 end
 -- what Core's copyDefaults adds for new keys
 ForeverChatDB.tabs.group = true

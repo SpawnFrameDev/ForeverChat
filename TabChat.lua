@@ -4,7 +4,8 @@
 --   Guild -> guild,
 --   Friends -> whisper the last friend you talked to,
 --   everything else (General, Loot, Professions, System) -> say.
--- If you're not in that kind of group (or have no recent friend), it uses say.
+-- If you're not in that kind of group, it uses say. With no recent friend, Friends leaves the
+-- chat box exactly as it is and says so: a private message must never end up in say by surprise.
 -- Only General and ForeverChat's own tabs do this; your other tabs are untouched.
 
 local _, ns = ...
@@ -26,7 +27,7 @@ local function inInstanceGroup()
     return LE_PARTY_CATEGORY_INSTANCE and IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE)
 end
 
--- Returns chatType, tellTarget for a tab key.
+-- Returns chatType, tellTarget for a tab key (nil = nobody to whisper: change nothing).
 local function chatFor(key)
     if key == "group" then
         if inInstanceGroup() then return "INSTANCE_CHAT" end
@@ -34,7 +35,10 @@ local function chatFor(key)
         if IsInGroup and IsInGroup() then return "PARTY" end
     end
     if key == "guild" and IsInGuild and IsInGuild() then return "GUILD" end
-    if key == "friends" and lastFriend then return lastFriend.chatType, lastFriend.target end
+    if key == "friends" then
+        if lastFriend then return lastFriend.chatType, lastFriend.target end
+        return nil
+    end
     return "SAY"
 end
 
@@ -61,6 +65,11 @@ local function onTabClick(tab, button)
     local box = editBoxFor(frame)
     if not box then return end
     local chatType, target = chatFor(key)
+    if not chatType then
+        -- in the Friends tab itself: that's the one you're looking at
+        frame:AddMessage("|cff66ccffForeverChat:|r " .. ns.L["No friend to whisper yet, so the chat box wasn't changed. Check where it says you're talking before you press Enter."])
+        return
+    end
     box:SetAttribute("chatType", chatType)
     box:SetAttribute("stickyType", chatType)
     if target then box:SetAttribute("tellTarget", target) end

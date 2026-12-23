@@ -65,13 +65,25 @@ function ns.UpdateUnread(key)
     end
 end
 
+-- Tabs changed: drop the counts of tabs that are gone, so a number can't stay on a reused slot.
+function ns.RefreshUnread()
+    for key in pairs(counts) do
+        local b, frame = badges[key], ns.FrameFor(key)
+        local tab = frame and _G["ChatFrame" .. frame:GetID() .. "Tab"]
+        if not tab or (b and b.tab ~= tab) then
+            counts[key] = 0
+            if b then b.text:Hide(); badges[key] = nil end
+        end
+    end
+end
+
 local function onChat(event, author, guid)
     if not (ForeverChatDB.enabled and ForeverChatDB.unreadCounts) then return end
     local key = EVENTS[event]
     if not key or not ns.active[key] then return end
     if me(author) then return end
     if event == "CHAT_MSG_WHISPER" and not (ns.isFriend and not issecret(guid) and ns.isFriend(guid)) then return end
-    local frame = ns.FrameFor(key)
+    local frame = ns.FrameFor(key, event)
     if not frame or frame:IsVisible() then return end   -- you're looking at it (or it's its own window)
     counts[key] = (counts[key] or 0) + 1
     ns.UpdateUnread(key)

@@ -10,8 +10,8 @@ local LABELS = {
     group = { "Group", "Party, raid (including raid warnings) and instance chat. You're only ever in one group at a time, so they share a tab." },
     guild = { "Guild", "Guild and officer chat." },
     friends = { "Friends", "Whispers from people on your friends list and Battle.net friends. Their say/yell also shows here (and stays in General)." },
-    loot = { "Loot", "Item drops from mobs and chests, gold looted, currency, and vendor and auction house gold." },
-    professions = { "Professions", "Crafting (yours, plus other players' if that setting is on), skill-ups, and what you get from fishing, mining and herbalism." },
+    loot = { "Loot", "Item drops from mobs, gold looted, currency, and vendor and auction house gold." },
+    professions = { "Professions", "Crafting (yours, plus other players' if that setting is on), skill-ups, and what you get from fishing, mining, herbalism and chests (the game reports chests the same way as nodes)." },
     system = { "System", "Server and game messages: achievements, XP and reputation, errors, AFK/DND, friends coming online, channel notices, and auction house sold/won/outbid/expired messages." },
 }
 
@@ -59,7 +59,7 @@ local function build()
     end
 
     addCheckbox(L["Clicking a tab sets where you talk"], "tabSetsChat", db, true,
-        L["Click Group to talk in your party, raid or instance group (whichever you're in), Guild for guild. Friends whispers the last friend you talked to. General, Loot, Professions and System use Say. If you're not in that group yet, it uses Say. Typing /p, /g etc. still works as normal."],
+        L["Click Group to talk in your party, raid or instance group (whichever you're in), Guild for guild. Friends whispers the last friend you talked to; if there isn't one yet, the chat box stays as it is. General, Loot, Professions and System use Say. If you're not in that group yet, it uses Say. Typing /p, /g etc. still works as normal."],
         function() end)
     addCheckbox(L["Gold lines in Loot"], "goldLines", db, true,
         L["Adds a short line to the Loot tab when gold changes at a vendor, the auction house, the mailbox, a trainer or a flight master (the game doesn't print these)."],

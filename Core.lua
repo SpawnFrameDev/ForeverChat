@@ -5,7 +5,7 @@
 
 local ADDON, ns = ...
 local L = ns.L
-ns.VERSION = "0.9.1"
+ns.VERSION = "0.9.2"
 
 -- Tab order as they appear after General. "key" is used in saved settings.
 ns.TABS = {
@@ -48,7 +48,7 @@ local DEFAULTS = {
     listings = {},         -- your listing prices by item name, so "Sold" can show them
     addonPrints = true,    -- addon print() output goes to the System tab
     otherCrafts = true,    -- "Bob creates X." lines from other players go to Professions (off = hidden)
-    frames = {},           -- tab key -> chat frame index we created
+    frames = {},           -- up to 0.9.1: tab key -> window number (now per character, see ForeverChatCharDB)
 }
 
 ns.frameRole = {}          -- chat frame -> tab key ("general" for ChatFrame1)
@@ -86,14 +86,27 @@ end
 
 local function windowInUse(i)
     local name, _, _, _, _, _, shown, _, docked = GetChatWindowInfo(i)
-    return name and name ~= "" and (shown or docked), name
+    local frame = _G["ChatFrame" .. i]
+    return name and name ~= "" and (shown or docked or (frame and frame.isDocked)) and true or false, name
 end
 
-local function findByName(name)
-    for i = 1, numWindows() do
-        local used, wname = windowInUse(i)
-        if used and wname == name then return i end
+-- The message types a window has, as the game saves them (so the answer is the
+-- same now and at the next login). Returns a set and how many there are.
+local function windowTypes(i)
+    local set, n = {}, 0
+    local function add(g) 
+        if type(g) ~= "string" then return end
+        g = g:upper()
+        if not set[g] then set[g] = true; n = n + 1 end
     end
+    if GetChatWindowMessages then
+        for _, g in ipairs({ GetChatWindowMessages(i) }) do add(g) end
+    end
+    if n == 0 then
+        local frame = _G["ChatFrame" .. i]
+        for _, g in pairs(frame and frame.messageTypeList or {}) do add(g) end
+    end
+    return set, n
 end
 
 ---------------------------------------------------------------------------
@@ -107,115 +120,229 @@ local function configure(frame, key)
     end
 end
 
--- Make sure a tab still receives every type it owns (General hides them, so
--- a missing type would vanish). Only adds; never removes what you added.
-local function ensureGroups(frame, key)
-    local list = frame.messageTypeList
-    if type(list) ~= "table" then return end
-    local have = {}
-    for _, g in ipairs(list) do have[g] = true end
-    for _, group in ipairs(ns.GROUPS[key]) do
-        if not have[group] and hasGroup(group) then frameCall(frame, "AddMessageGroup", group) end
-    end
+---------------------------------------------------------------------------
+-- Which tabs are ours (0.9.2)
+-- The game keeps chat windows per character, so what we made is saved per
+-- character too. A slot number or a name alone proves nothing: slots get reused
+-- and anyone can have a "Guild" tab. When we can't tell, the tab is left alone
+-- and its messages stay in General.
+---------------------------------------------------------------------------
+ns.slots = {}              -- tab key -> chat window number, while it's ours
+
+local function records()
+    ForeverChatCharDB = ForeverChatCharDB or {}
+    ForeverChatCharDB.tabs = ForeverChatCharDB.tabs or {}
+    return ForeverChatCharDB.tabs
 end
 
--- Returns the chat frame for a tab, creating it if needed.
-local function ensureTab(tab)
-    local db = ForeverChatDB
-    local index = db.frames[tab.key]
-    if index and not windowInUse(index) then index = nil end
-    index = index or findByName(tab.name) or (tab.en and findByName(tab.en))
+local function signature(i)
+    local list = {}
+    for g in pairs((windowTypes(i))) do list[#list + 1] = g end
+    table.sort(list)
+    return table.concat(list, ",")
+end
 
-    if index then
-        db.frames[tab.key] = index
-        local frame = _G["ChatFrame" .. index]
-        if frame then ensureGroups(frame, tab.key) end
-        return frame
+-- "exact": the window has exactly this tab's types. "part": only this tab's types,
+-- but not all of them. nil: it has others too, or none.
+local function matchTypes(i, key)
+    local have, n = windowTypes(i)
+    if n == 0 then return nil end
+    local want, wanted = {}, 0
+    for _, g in ipairs(ns.GROUPS[key]) do
+        if hasGroup(g) and not want[g] then want[g] = true; wanted = wanted + 1 end
     end
+    for g in pairs(have) do if not want[g] then return nil end end
+    return n == wanted and "exact" or "part"
+end
 
-    if not FCF_OpenNewWindow then return nil end
+local function isOurName(tab, name) return name == tab.name or name == tab.en end
+
+-- First run of 0.9.2+ on this character after an older version made its tabs.
+local function upgrading()
+    records()
+    return not ForeverChatCharDB.upgraded and next(ForeverChatDB.frames) ~= nil
+end
+
+-- Finds this character's window for a tab. Returns its number, and true if we're
+-- not sure enough to ever close it. taken: windows already used by another tab.
+local function findTab(tab, taken)
+    local rec = records()[tab.key]
+    local slot = ns.slots[tab.key]
+    -- found earlier this session and still open: keep it, whatever was renamed or changed
+    if slot and not taken[slot] and windowInUse(slot) and select(2, windowTypes(slot)) > 0 then
+        return slot, rec and rec.unsure
+    end
+    if rec and not taken[rec.slot] then
+        local used, name = windowInUse(rec.slot)
+        if used and name == rec.name
+            and (signature(rec.slot) == rec.types or matchTypes(rec.slot, tab.key)) then
+            return rec.slot, rec.unsure
+        end
+    end
+    -- made by an older version, or on this character before 0.9.2
+    local exact, part
+    for i = 2, numWindows() do
+        local used, name = windowInUse(i)
+        if used and not taken[i] then
+            local match = matchTypes(i, tab.key)
+            if match == "exact" then
+                if isOurName(tab, name) then return i end
+                exact = exact or i
+            elseif match == "part" and isOurName(tab, name) then
+                part = part or i
+            end
+        end
+    end
+    if exact then return exact end
+    -- Only when upgrading: our name and nothing but our types. Use it, never close it.
+    if part and not rec and upgrading() then return part, true end
+end
+
+local function remember(tab, slot, unsure)
+    local _, name = windowInUse(slot)
+    records()[tab.key] = { slot = slot, name = name, types = signature(slot), unsure = unsure or nil }
+end
+
+-- Works out which windows are ours right now. Never creates, changes or closes one.
+function ns.Bind()
+    local db, taken, found = ForeverChatDB, {}, {}
+    for _, tab in ipairs(ns.TABS) do
+        if db.enabled and db.tabs[tab.key] then
+            local slot, unsure = findTab(tab, taken)
+            if slot then
+                taken[slot] = true
+                found[tab.key] = slot
+                remember(tab, slot, unsure)
+            end
+        end
+    end
+    wipe(ns.frameRole)
+    wipe(ns.active)
+    wipe(ns.slots)
+    ns.frameRole[ChatFrame1] = "general"
+    for key, slot in pairs(found) do
+        local frame = _G["ChatFrame" .. slot]
+        if frame then
+            ns.slots[key] = slot
+            ns.active[key] = true
+            ns.frameRole[frame] = key
+        end
+    end
+    if ns.UpdatePrintHandler then ns.UpdatePrintHandler() end
+    if ns.RefreshUnread then ns.RefreshUnread() end
+end
+
+local function openTab(tab)
+    if not FCF_OpenNewWindow then return false end
+    local before = {}
+    for i = 1, numWindows() do before[i] = windowInUse(i) and true or false end
     local frame = FCF_OpenNewWindow(tab.name)
-    if not frame then
-        local i = findByName(tab.name)
-        frame = i and _G["ChatFrame" .. i]
+    if type(frame) ~= "table" then
+        frame = nil                -- a client that doesn't return it: which window is new?
+        for i = 1, numWindows() do
+            if not before[i] and windowInUse(i) then frame = _G["ChatFrame" .. i]; break end
+        end
     end
-    if not frame then return nil end
+    if not frame then return false end
     configure(frame, tab.key)
-    db.frames[tab.key] = frame:GetID()
-    return frame
+    ns.slots[tab.key] = frame:GetID()
+    remember(tab, frame:GetID())
+    return true
 end
 
 local function closeTab(tab)
-    local db = ForeverChatDB
-    local index = db.frames[tab.key]
-    if index and windowInUse(index) then
-        local frame = _G["ChatFrame" .. index]
-        local _, name = windowInUse(index)
-        -- Only close it if it is still the tab we made (user didn't repurpose it).
-        if frame and (name == tab.name or name == tab.en) and FCF_Close then FCF_Close(frame) end
+    local slot, unsure = findTab(tab, {})
+    if slot and FCF_Close then
+        local _, name = windowInUse(slot)
+        -- a tab you renamed is yours now
+        if unsure then
+            ns.Print(L["The %s tab was left open because ForeverChat can't tell if you made it. Close it yourself if you don't need it."]:format(name))
+        elseif isOurName(tab, name) then
+            FCF_Close(_G["ChatFrame" .. slot])
+        end
     end
-    db.frames[tab.key] = nil
+    ns.slots[tab.key] = nil
+    records()[tab.key] = nil
 end
 
 -- Bring the tabs in line with the settings. Safe to call any time.
 -- 0.4.0 merged Party, Raid and Instance into one Group tab. Close the old
 -- tabs once so their slots are free (the game has very few).
-local OLD_TABS = { { key = "party", name = "Party" }, { key = "raid", name = "Raid" },
-                   { key = "instance", name = "Instance" } }
+local OLD_TABS = { party = { "Party", "PARTY" }, raid = { "Raid", "RAID" },
+                   instance = { "Instance", "INSTANCE_CHAT" } }
 local function migrateGroupTabs(db)
     if db.migratedGroup then return end
-    for _, tab in ipairs(OLD_TABS) do
-        closeTab(tab)
-        db.tabs[tab.key] = nil
+    for key, old in pairs(OLD_TABS) do
+        local slot = db.frames[key]
+        local used, name = nil, nil
+        if slot then used, name = windowInUse(slot) end
+        -- its own chat type and nothing outside the Group tab's types
+        if used and name == old[1] and matchTypes(slot, "group") and windowTypes(slot)[old[2]] and FCF_Close then
+            FCF_Close(_G["ChatFrame" .. slot])
+        end
+        db.frames[key] = nil
+        db.tabs[key] = nil
     end
     db.migratedGroup = true
 end
 
-function ns.Apply()
-    if InCombatLockdown() then ns.pendingApply = true; return end
-    ns.pendingApply = nil
+local busy                 -- we're opening/closing tabs: don't react to our own changes
+local function applyNow()
     local db = ForeverChatDB
     migrateGroupTabs(db)
-    wipe(ns.frameRole)
-    wipe(ns.active)
-    ns.frameRole[ChatFrame1] = "general"
-
     -- Close tabs that are off first, so their slots can be reused right away.
     for _, tab in ipairs(ns.TABS) do
-        if not (db.enabled and db.tabs[tab.key]) then closeTab(tab) end
-    end
-    local missing = {}
-    for _, tab in ipairs(ns.TABS) do
-        if db.enabled and db.tabs[tab.key] then
-            local frame = ensureTab(tab)
-            if frame then
-                ns.frameRole[frame] = tab.key
-                ns.active[tab.key] = true
-            else
-                missing[#missing + 1] = tab.name
-            end
+        if not (db.enabled and db.tabs[tab.key]) and (ns.slots[tab.key] or records()[tab.key] or upgrading()) then
+            closeTab(tab)
         end
     end
+    ns.Bind()
+    local missing = {}
+    for _, tab in ipairs(ns.TABS) do
+        if db.enabled and db.tabs[tab.key] and not ns.active[tab.key] and not openTab(tab) then
+            missing[#missing + 1] = tab.name
+        end
+    end
+    ns.Bind()
+    ForeverChatCharDB.upgraded = true
     if #missing > 0 then
         ns.Print(L["No free chat tab slot for: %s. Close a chat tab you don't use, then type /fchat apply."]
             :format(table.concat(missing, ", ")))
     end
-    if ns.UpdatePrintHandler then ns.UpdatePrintHandler() end
+end
+
+function ns.Apply()
+    if InCombatLockdown() then ns.pendingApply = true; ns.Bind(); return end
+    ns.pendingApply = nil
+    busy = true
+    local ok, err = pcall(applyNow)
+    busy = false
+    if not ok then error(err, 0) end
+end
+
+-- A tab was closed, or the game (re)loaded its chat windows: look again.
+local function rebind()
+    if not busy and ForeverChatDB then ns.Bind() end
 end
 
 -- Recreate one tab's message types from scratch (if the user changed them).
 function ns.ResetTabGroups()
     for _, tab in ipairs(ns.TABS) do
-        local index = ForeverChatDB.frames[tab.key]
-        local frame = index and _G["ChatFrame" .. index]
-        if frame and ns.active[tab.key] then configure(frame, tab.key) end
+        local frame = ns.FrameFor(tab.key)
+        if frame then configure(frame, tab.key) end
     end
+    ns.Bind()
 end
 
-function ns.FrameFor(key)
-    if not ns.active[key] then return nil end
-    local index = ForeverChatDB.frames[key]
-    return index and _G["ChatFrame" .. index]
+-- The chat frame for a tab, or nil if it isn't there. With an event, only if the
+-- tab really receives that kind of message: closing a tab, or unticking a message
+-- type in it, sends those lines back to General instead of nowhere.
+function ns.FrameFor(key, event)
+    local slot = ns.active[key] and ns.slots[key]
+    local frame = slot and _G["ChatFrame" .. slot]
+    if not frame or ns.frameRole[frame] ~= key then return nil end
+    if event and frame.IsEventRegistered and not frame:IsEventRegistered(event) then return nil end
+    return frame
 end
 
 ---------------------------------------------------------------------------
@@ -236,6 +363,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("PLAYER_LOGOUT")
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON then
         ForeverChatDB = ForeverChatDB or {}
@@ -249,7 +377,15 @@ events:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "PLAYER_ENTERING_WORLD" then
         events:UnregisterEvent("PLAYER_ENTERING_WORLD")
         -- Wait one frame so Blizzard has restored the saved chat windows.
-        C_Timer.After(0, ns.Apply)
+        C_Timer.After(0, function()
+            ns.Apply()
+            events:RegisterEvent("UPDATE_CHAT_WINDOWS")
+            if FCF_Close and hooksecurefunc then hooksecurefunc("FCF_Close", rebind) end
+        end)
+    elseif event == "UPDATE_CHAT_WINDOWS" then
+        C_Timer.After(0, rebind)            -- after the chat windows have handled it themselves
+    elseif event == "PLAYER_LOGOUT" then
+        rebind()                            -- save tabs as they are now (renamed, types changed)
     elseif event == "PLAYER_REGEN_ENABLED" and ns.pendingApply then
         ns.Apply()
     end
@@ -284,7 +420,7 @@ SlashCmdList.FOREVERCHAT = function(input)
         ns.Print("  print handler: " .. has(setprinthandler))
         local list = {}
         for _, tab in ipairs(ns.TABS) do
-            list[#list + 1] = tab.name .. "=" .. (ns.active[tab.key] and ("#" .. ForeverChatDB.frames[tab.key]) or "off")
+            list[#list + 1] = tab.name .. "=" .. (ns.slots[tab.key] and ("#" .. ns.slots[tab.key]) or "off")
         end
         ns.Print("  tabs: " .. table.concat(list, ", "))
         ns.Print("  last auction notice arrived: " .. (ns.lastAuctionVia or "none yet"))
