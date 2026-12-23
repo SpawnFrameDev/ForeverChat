@@ -27,7 +27,7 @@ for i, key in ipairs({ "group", "guild", "friends", "loot" }) do
   _G["ChatFrame" .. (i + 2) .. "Tab"] = setmetatable({}, proto)
 end
 ''')
-ns = lua.eval('''{ issecret = function() return false end, frameRole = {}, active = { group = true, guild = true, friends = true, loot = true },
+ns = lua.eval('''{ issecret = function() return false end, slots = {}, frameRole = {}, active = { group = true, guild = true, friends = true, loot = true },
   isFriend = function(guid) return guid == "friend-guid" end }''')
 lua.execute("return function(ns) ns.FrameFor = function(k) return ns.active[k] and frames[k] end; for k, f in pairs(frames) do ns.frameRole[f] = k end end")(ns)
 for f in ["Locales.lua", "Unread.lua"]:

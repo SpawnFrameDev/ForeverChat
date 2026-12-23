@@ -57,7 +57,7 @@ local function onMoney()
     local delta = lastMoney and (now - lastMoney) or 0
     lastMoney = now
     if delta == 0 or not place or not ForeverChatDB.goldLines then return end
-    local frame = ns.FrameFor("loot")
+    local frame = ns.FrameFor("loot", "CHAT_MSG_LOOT")
     if not frame then return end
     local sign, color = "+", "|cff44ff44"
     if delta < 0 then sign, color = "-", "|cffff6666" end
@@ -217,7 +217,7 @@ local originalHandler
 local hooked = false
 
 local function ourHandler(...)
-    local frame = ns.FrameFor("system")
+    local frame = ns.FrameFor("system", "CHAT_MSG_SYSTEM")
     local n = select("#", ...)
     for i = 1, n do
         if ns.issecret((select(i, ...))) then frame = nil; break end

@@ -283,7 +283,7 @@ local function onSystem(msg, via)
             if n.kind == "Sold" then
                 local l = db().listings[name]
                 if l then
-                    price = " |cffbbbbbb· " .. (l.each and L["%s each"]:format(moneyText(l.p))
+                    price = " |cffbbbbbb· " .. (l.each and L["listed at %s each"]:format(moneyText(l.p))
                         or L["listed at %s"]:format(moneyText(l.p))) .. "|r"
                 end
             end

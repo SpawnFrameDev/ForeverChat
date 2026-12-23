@@ -20,7 +20,8 @@ Your loot and auction notices can float up on screen. Pick which ones in the set
 - Tests mock the game's chat: `pip install lupa`, then `python dev/tests/mock_test.py .` and
   `python dev/tests/migrate_test.py .` and
   `python dev/tests/locale_test.py .` (every string in every language) and
-  `python dev/tests/float_test.py .` (floating text)
+  `python dev/tests/float_test.py .` (floating text), `python dev/tests/unread_test.py .` (unread counts)
+  and `python dev/tests/ownership_test.py .` (which tabs are ours, and that no message is lost)
 - Releasing: set `## Version:` in ForeverChat.toc, put that version's notes in
   `dev/release-notes.md`, then run the Release workflow with the version (or push a tag `vX.Y.Z`).
   It checks the version, runs the tests and uploads to CurseForge with the BigWigs packager.

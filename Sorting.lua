@@ -74,7 +74,7 @@ end
 -- Professions. A loot window counts as gathering if the game says it's fishing
 -- loot or any slot came from a world object rather than a creature.
 ---------------------------------------------------------------------------
-local gathering, lootToken = false, 0
+local gathering, lootToken, lootWindow = false, 0, false
 
 local function lootIsGathering()
     if IsFishingLoot and IsFishingLoot() then return true end
@@ -90,9 +90,12 @@ local lootWatch = CreateFrame("Frame")
 lootWatch:SetScript("OnEvent", function(_, event)
     if event == "LOOT_READY" or event == "LOOT_OPENED" then
         lootToken = lootToken + 1
+        -- each loot window decides for itself: a mob right after a herb is not gathering
+        if not lootWindow then lootWindow, gathering = true, false end
         gathering = gathering or lootIsGathering()
     elseif event == "LOOT_CLOSED" then
         -- Loot lines can print just after the window closes.
+        lootWindow = false
         local token = lootToken
         C_Timer.After(1, function() if lootToken == token then gathering = false end end)
     end
@@ -129,7 +132,7 @@ end
 --   owner  = tab key that the line belongs to ("general" = stays in General)
 --   copyTo = a tab that also shows it without taking it out of General
 ---------------------------------------------------------------------------
-local active = ns.active
+local function open(key, event) return ns.FrameFor(key, event) ~= nil end
 
 ---------------------------------------------------------------------------
 -- Auction house lines. Most chat lines arrive as events and the filter below
@@ -177,10 +180,8 @@ local function hookGeneral()
         if ForeverChatDB and ForeverChatDB.enabled and isAuctionLine(msg) then
             ns.lastAuctionVia = "direct"
             if ns.floatNotice then ns.floatNotice(msg) end
-            if active.system then
-                local sys = ns.FrameFor and ns.FrameFor("system")
-                if sys and sys ~= self and sys.AddMessage then return sys:AddMessage(msg, ...) end
-            end
+            local sys = ns.FrameFor("system", "CHAT_MSG_SYSTEM")
+            if sys and sys ~= self and sys.AddMessage then return sys:AddMessage(msg, ...) end
         end
         return orig(self, msg, ...)
     end
@@ -211,13 +212,13 @@ local function classify(event, msg, guid, lineID)
     end
     -- Professions off: your crafts and gathering go to Loot, skill-ups to System,
     -- other players' crafting to General (or hidden).
-    if owner == "professions" and not active.professions then
+    if owner == "professions" and not open("professions", event) then
         if event == "CHAT_MSG_SKILL" then owner = "system"
         elseif event == "CHAT_MSG_TRADESKILLS" and not isOwnCraft(msg, guid) then owner = "general"
         else owner = "loot" end
     end
-    -- A line whose tab is off falls back to General.
-    if owner and owner ~= "general" and owner ~= "hidden" and not active[owner] then owner = "general" end
+    -- A line whose tab is off, closed or no longer takes that type falls back to General.
+    if owner and owner ~= "general" and owner ~= "hidden" and not open(owner, event) then owner = "general" end
 
     if lineID and not issecret(lineID) then
         lastEvent, lastLine, lastOwner, lastCopy = event, lineID, owner, copy
@@ -254,4 +255,5 @@ end
 -- Exposed for testing.
 ns._classify, ns._filter = classify, filter
 ns.isFriend = isFriend
+ns._lootWatch = lootWatch
 ns._setGathering = function(v) gathering = v end

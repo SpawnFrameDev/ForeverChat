@@ -8,8 +8,9 @@
 ## Notes-ptBR: Organiza o chat nas abas Grupo, Guilda, Amigos, Saque, Profissões e Sistema. Usa as abas do próprio jogo.
 ## Notes-ruRU: Раскладывает чат по вкладкам Группа, Гильдия, Друзья, Добыча, Профессии и Система. Использует вкладки самой игры.
 ## Author: SpawnFrame
-## Version: 0.9.1
+## Version: 0.9.2
 ## SavedVariables: ForeverChatDB
+## SavedVariablesPerCharacter: ForeverChatCharDB
 ## X-Curse-Project-ID: 1811600
 ## X-Wago-ID: Q6aqAa6W
 ## X-Website: https://spawnframe.dev/foreverchat/
